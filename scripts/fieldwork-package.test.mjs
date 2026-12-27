@@ -5,6 +5,7 @@ import * as NodeFS from "node:fs";
 import { makeMediaSharing } from "../apps/server/src/studio/shareMedia.ts";
 import * as NodeOS from "node:os";
 import * as NodePath from "node:path";
+import { registrySpec } from "./verify-fieldwork-package.mjs";
 import {
   buildEnv,
   checkNotices,
@@ -15,6 +16,20 @@ import {
   root,
   version,
 } from "./fieldwork-package.mjs";
+
+NodeTest.test("only install a registry release matching the tested npm archive", () => {
+  const archive = Buffer.from("test release");
+  const integrity = "sha512-" + NodeCrypto.createHash("sha512").update(archive).digest("base64");
+  const pkg = { name: releaseName, version, dist: { integrity } };
+  NodeAssert.equal(registrySpec(pkg, archive), `${releaseName}@${version}`);
+  NodeAssert.throws(
+    () => registrySpec({ name: releaseName, version: "0.0.0-stage" }, archive),
+    /npm latest is 0\.0\.0-stage/u,
+  );
+  NodeAssert.throws(() => registrySpec({ ...pkg, name: "unrelated" }, archive));
+  NodeAssert.throws(() => registrySpec({ name: releaseName, version }, archive), /integrity/u);
+  NodeAssert.throws(() => registrySpec(pkg, Buffer.from("altered")), /integrity/u);
+});
 
 NodeTest.test(
   "the staged package has one CLI and no lifecycle hooks, workspace paths or upstream registry target",

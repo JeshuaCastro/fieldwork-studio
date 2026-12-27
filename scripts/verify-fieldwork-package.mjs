@@ -239,12 +239,31 @@ export async function exercise(prefix, home, walk) {
   }
 }
 
-export async function verify(tarball, walk) {
+// A successful npm publish can leave latest pointing at a temporary placeholder.
+// Require both the advertised version and the exact archive before installing.
+export function registrySpec(metadata, archive) {
+  NodeAssert.equal(metadata.name, releaseName);
+  NodeAssert.equal(
+    metadata.version,
+    version,
+    `npm latest is ${metadata.version}, expected ${version}. Check publication status before retrying.`,
+  );
+  NodeAssert.equal(
+    metadata.dist?.integrity,
+    "sha512-" + NodeCrypto.createHash("sha512").update(archive).digest("base64"),
+    "npm and the tested archive have different integrity values",
+  );
+  // Pin the install so a change to the latest tag cannot switch releases during this check.
+  return `${releaseName}@${version}`;
+}
+
+export async function verify(tarball, walk, { fromRegistry = false } = {}) {
   const sum = NodeFS.readFileSync(tarball + ".sha256", "utf8")
     .trim()
     .split(/\s+/u);
+  const archive = NodeFS.readFileSync(tarball);
   NodeAssert.deepEqual(sum, [
-    NodeCrypto.createHash("sha256").update(NodeFS.readFileSync(tarball)).digest("hex"),
+    NodeCrypto.createHash("sha256").update(archive).digest("hex"),
     archiveName,
   ]);
   const work = NodeFS.mkdtempDisposableSync(
@@ -253,6 +272,16 @@ export async function verify(tarball, walk) {
   try {
     const prefix = NodePath.join(work.path, "install");
     const env = profile(work.path);
+    const registry = "--registry=https://registry.npmjs.org/";
+    let spec = tarball;
+    if (fromRegistry) {
+      const metadata = npm(
+        ["view", `${releaseName}@latest`, "--json", "--prefer-online", registry],
+        { cwd: work.path, env, encoding: "utf8", timeout: 60_000 },
+      );
+      spec = registrySpec(JSON.parse(metadata), archive);
+      console.log(`Verified npm latest and SHA-512 integrity for ${spec}.`);
+    }
     npm(
       [
         "install",
@@ -262,8 +291,8 @@ export async function verify(tarball, walk) {
         "--no-audit",
         "--no-fund",
         "--no-update-notifier",
-        "--registry=https://registry.npmjs.org/",
-        tarball,
+        registry,
+        spec,
       ],
       { cwd: work.path, env, stdio: "inherit", timeout: 300_000 },
     );
@@ -276,8 +305,10 @@ export async function verify(tarball, walk) {
 if (import.meta.main) {
   const { positionals, values } = NodeUtil.parseArgs({
     allowPositionals: true,
-    options: { browser: { type: "boolean" } },
+    options: { browser: { type: "boolean" }, "from-registry": { type: "boolean" } },
   });
   const walk = values.browser ? (await import("./studio-browser.mjs")).testCreativeFlow : undefined;
-  await verify(NodePath.resolve(positionals[0] ?? NodePath.join("release", archiveName)), walk);
+  await verify(NodePath.resolve(positionals[0] ?? NodePath.join("release", archiveName)), walk, {
+    fromRegistry: values["from-registry"],
+  });
 }

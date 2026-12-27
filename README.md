@@ -6,25 +6,26 @@ Create a product video from a catalog, cut your own footage, send an editable pr
 
 ## Install
 
-Use Node.js 26 with npm. Install [FFmpeg](https://ffmpeg.org/download.html) with ffprobe, libx264 and AAC to make videos. Use a directory you trust.
+Use Node.js 26 with npm. The [Fieldwork Studio package](https://www.npmjs.com/package/fieldwork-studio) includes the local server and browser app. Start in a directory you trust.
 
 ```sh
-npm install --global https://github.com/JeshuaCastro/fieldwork-studio/releases/download/v0.1.74/fieldwork-studio-0.1.74.tgz
+npm install --global fieldwork-studio
 fieldwork doctor --studio
 fieldwork
 ```
 
-The command above uses npm to install the release archive directly. To verify it first, download the `.tgz` and `.tgz.sha256` from [GitHub Releases](https://github.com/JeshuaCastro/fieldwork-studio/releases/tag/v0.1.74). From that folder run `shasum -a 256 -c fieldwork-studio-0.1.74.tgz.sha256` on macOS or `sha256sum -c fieldwork-studio-0.1.74.tgz.sha256` on Linux. On Windows compare `Get-FileHash .\fieldwork-studio-0.1.74.tgz -Algorithm SHA256` with the supplied checksum. Then run `npm install --global ./fieldwork-studio-0.1.74.tgz`.
+For a one-time launch, run `npx fieldwork-studio`. npm caches the download.
 
-To try the same release without installing a global command, use `npx`. npm caches the download.
-
-```sh
-npx --package=https://github.com/JeshuaCastro/fieldwork-studio/releases/download/v0.1.74/fieldwork-studio-0.1.74.tgz fieldwork
-```
-
-The npm registry package name is `fieldwork-studio`. Until this release lists a registry link, use the GitHub archive above.
+For video rendering, install [FFmpeg](https://ffmpeg.org/download.html) with ffprobe, libx264 and AAC. The doctor command also checks editor ZIP support and optional integrations.
 
 The server opens your browser. For a terminal-only launch run `fieldwork serve` and open its private pairing link. Use Ctrl+C to stop. Projects live under `~/.fieldwork` by default. Use `fieldwork --base-dir /absolute/path/to/another/profile` to try a separate workspace. To remove the global command, stop Fieldwork and run `npm uninstall --global fieldwork-studio`. Your workspace and project files stay on disk.
+
+<details>
+<summary>Install the verified GitHub archive for v0.1.74</summary>
+
+The [release archive](https://github.com/JeshuaCastro/fieldwork-studio/releases/download/v0.1.74/fieldwork-studio-0.1.74.tgz) matches the [npm package for 0.1.74](https://www.npmjs.com/package/fieldwork-studio/v/0.1.74). Download the `.tgz` and `.tgz.sha256` from [GitHub Releases](https://github.com/JeshuaCastro/fieldwork-studio/releases/tag/v0.1.74). From that folder run `shasum -a 256 -c fieldwork-studio-0.1.74.tgz.sha256` on macOS or `sha256sum -c fieldwork-studio-0.1.74.tgz.sha256` on Linux. On Windows compare `Get-FileHash .\fieldwork-studio-0.1.74.tgz -Algorithm SHA256` with the supplied checksum. Then run `npm install --global ./fieldwork-studio-0.1.74.tgz`.
+
+</details>
 
 ## Your first product video
 

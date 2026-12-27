@@ -28,6 +28,19 @@ npm start -- --base-dir /absolute/path/to/your/test-profile
 
 The private root and app manifests are development workspaces. Only the staged package from `scripts/fieldwork-package.mjs` is intended for npm. Review the exact archive and notices before distribution. Keep generated builds, keys, original campaign assets and profiles out of commits.
 
+### Verify a public npm release
+
+Keep the exact `.tgz` and matching `.tgz.sha256` side by side. From a checkout of the same version, run the following with the original archive path. The path defaults to the archive in `release/`.
+
+```sh
+npm run verify:studio -- --from-registry
+npm run verify:browser -- --from-registry /absolute/path/to/fieldwork-studio-0.1.74.tgz
+```
+
+These checks read the public `latest` tag and compare npm’s SHA-512 integrity value against the archive before installing the exact version into a disposable profile. The browser check also renders a product video and reopens its editor ZIP. A rebuilt archive can have a different checksum. Use the file that was published.
+
+The registry may show `0.0.0-stage` while [npm scans a new release](https://github.blog/changelog/2026-07-28-npm-publish-time-malware-scanning-and-dual-use-metadata/). Check `npm stage list fieldwork-studio` and publisher notifications, then rerun verification once the version is available. A successful upload alone does not confirm that users can install it.
+
 ## Where to work
 
 | Area | Location |
