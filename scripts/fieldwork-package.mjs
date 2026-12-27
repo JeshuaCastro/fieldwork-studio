@@ -170,6 +170,11 @@ export function checkClient(client) {
   for (const file of NodeFS.readdirSync(NodePath.join(client, "assets"))) {
     NodeAssert.doesNotMatch(
       file,
+      /^(?:Browser|Electron)ManagedAuthShell-/u,
+      "Hosted sign-in must stay out of the local npm build",
+    );
+    NodeAssert.doesNotMatch(
+      file,
       /^(?:t3-(?:black|white|logo|blueprint|icon|wordmark)|T3AppIcon|T3Wordmark)/iu,
       "Unexpected upstream brand asset",
     );
