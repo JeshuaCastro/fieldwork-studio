@@ -2,6 +2,7 @@
 import * as NodeCrypto from "node:crypto";
 import { makeMediaSharing } from "./shareMedia.ts";
 import { StudioError, type StudioAsset, type StudioCommand } from "@t3tools/contracts";
+import * as HostProcess from "@t3tools/shared/HostProcess";
 import { hostPreviewMimeTypeFromExtension } from "@t3tools/shared/filePreview";
 import { isNetworkPath } from "@t3tools/shared/path";
 import { safeFileName } from "@t3tools/shared/studio/interchange";
@@ -107,7 +108,7 @@ export const makeBatchImporter = Effect.gen(function* () {
   const random = yield* SecureRandom.SecureRandom;
   const spawner = yield* ChildProcessSpawner.ChildProcessSpawner;
   const { media } = yield* studioPaths();
-  const shareMedia = yield* makeMediaSharing(media);
+  const shareMedia = makeMediaSharing(media, yield* HostProcess.Platform);
 
   const probe = Effect.fn("Studio.probe")(function* (file: string) {
     const cmd = ChildProcess.make("ffprobe", [
@@ -197,7 +198,10 @@ export const makeBatchImporter = Effect.gen(function* () {
         message: "The source changed while copying. Import it again.",
       });
     const sha256 = hash.digest("hex");
-    yield* shareMedia(destination, sha256, file.info.size).pipe(Effect.ignore);
+    // Deduplication is optional. Keep the verified import if this volume cannot clone.
+    yield* Effect.promise((signal) =>
+      shareMedia(destination, sha256, file.info.size, signal).catch(() => false),
+    );
     const props = dimensions
       ? {
           ...dimensions,

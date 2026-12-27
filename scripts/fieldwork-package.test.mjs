@@ -1,6 +1,8 @@
 import * as NodeAssert from "node:assert/strict";
 import * as NodeTest from "node:test";
+import * as NodeCrypto from "node:crypto";
 import * as NodeFS from "node:fs";
+import { makeMediaSharing } from "../apps/server/src/studio/shareMedia.ts";
 import * as NodeOS from "node:os";
 import * as NodePath from "node:path";
 import {
@@ -110,6 +112,41 @@ NodeTest.test(
         NodeAssert.throws(() => checkNotices(temp.path), name);
         NodeFS.writeFileSync(file, original);
       }
+    } finally {
+      temp.remove();
+    }
+  },
+);
+
+NodeTest.test(
+  "APFS sharing preserves separate files and never substitutes a same-size clip",
+  async () => {
+    const temp = NodeFS.mkdtempDisposableSync(NodePath.join(NodeOS.tmpdir(), "fieldwork-clone-"));
+    try {
+      const make = (id, data) => {
+        const folder = NodePath.join(temp.path, id);
+        NodeFS.mkdirSync(folder);
+        const file = NodePath.join(folder, "take.mp4");
+        NodeFS.writeFileSync(file, data);
+        return file;
+      };
+      const first = make("one", "first");
+      const second = make("two", "first");
+      const sha = (value) => NodeCrypto.createHash("sha256").update(value).digest("hex");
+      // oxlint-disable-next-line t3code/no-global-process-runtime -- Test the actual OS and volume on which contributors install the package.
+      const platform = NodeOS.platform();
+      const share = makeMediaSharing(temp.path, platform);
+      const original = NodeFS.statSync(second).ino;
+      NodeAssert.equal(await share(second, sha("first"), 5n), platform === "darwin");
+      if (platform === "darwin") NodeAssert.notEqual(NodeFS.statSync(second).ino, original);
+      NodeAssert.notEqual(NodeFS.statSync(second).ino, NodeFS.statSync(first).ino);
+      NodeFS.writeFileSync(first, "other");
+      NodeAssert.equal(NodeFS.readFileSync(second, "utf8"), "first");
+      NodeFS.rmSync(second);
+      const third = make("three", "first");
+      NodeAssert.equal(await share(third, sha("first"), 5n), false);
+      NodeAssert.equal(NodeFS.readFileSync(third, "utf8"), "first");
+      NodeAssert.deepEqual(NodeFS.readdirSync(NodePath.dirname(third)), ["take.mp4"]);
     } finally {
       temp.remove();
     }
