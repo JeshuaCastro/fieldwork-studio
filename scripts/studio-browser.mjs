@@ -79,6 +79,12 @@ async function checkHandoff(page, location, home, env) {
     NodeAssert.ok(!body.includes(home), "Private export path included in a project");
     if (name.endsWith(".json") || name.endsWith(".otio")) JSON.parse(body);
   }
+  const { titles, clips } = JSON.parse(await text("timeline.json"));
+  NodeAssert.equal(titles.length, 1);
+  NodeAssert.equal(titles[0].overlay.detail, "CAD 48.00");
+  NodeAssert.match(titles[0].overlay.text, /Weekender.*Sand/u);
+  NodeAssert.equal(titles[0].at, clips.at(-1).at);
+  NodeAssert.ok(names.includes(titles[0].file), "The editor needs a rendered title layer");
   NodeAssert.match(await text("captions.srt"), /Fresh & bright/u);
   const cues = await page.evaluate(
     async (value) => {
@@ -176,9 +182,15 @@ export async function testCreativeFlow({ installed, home, cwd, env, pairing }) {
     await page.getByRole("searchbox").last().fill("0002");
     await click(/Weekender.*Sand/u);
     await button("Remove 0002.mp4").waitFor();
-    await page.getByLabel("Price currency").fill("CAD");
+    // Focus the newly mounted field before replacing its three-character default.
+    const currency = page.getByLabel("Price currency");
+    await currency.click();
+    await currency.selectText();
+    await currency.pressSequentially("CAD");
+    NodeAssert.equal(await currency.inputValue(), "CAD");
     const price = page.getByRole("checkbox", { name: /Show CAD/u });
     await price.click();
+    NodeAssert.ok(await price.isChecked(), "Confirm the price before exporting");
     const link = page.getByLabel("Product page (optional)");
     await link.fill("http://example.org/shop");
     NodeAssert.ok(
