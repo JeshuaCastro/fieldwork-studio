@@ -1,0 +1,178 @@
+{%- assign decision = nil -%}
+{%- for block in section.blocks -%}
+  {%- if block.type == 'decision' and block.settings.item.handle == product.handle -%}
+    {%- assign decision = block -%}
+    {%- break -%}
+  {%- endif -%}
+{%- endfor -%}
+<section class="product wrap" id="product-{{ section.id }}">
+  <product-gallery class="gallery" aria-label="{{ 'product.pictures' | t }}">
+    {%- for media in product.media -%}
+      <div class="gallery__item" data-media="{{ media.id }}">
+        {%- case media.media_type -%}
+          {%- when 'video' -%}{{ media | video_tag: controls: true, playsinline: true, preload: 'none' }}
+          {%- when 'external_video' -%}{{ media | external_video_tag }}
+          {%- when 'model' -%}{{ media | model_viewer_tag }}
+          {%- else -%}
+            {%- liquid
+              assign priority = 'auto'
+              assign load = 'lazy'
+              if forloop.first
+                assign priority = 'high'
+                assign load = 'eager'
+              endif
+            -%}
+            {{ media | image_url: width: 1800 | image_tag: loading: load, fetchpriority: priority, widths: '480, 720, 960, 1200, 1800', sizes: '(min-width: 900px) 55vw, 100vw' }}
+        {%- endcase -%}
+      </div>
+    {%- endfor -%}
+    {%- if product.media.size > 1 -%}
+      <div class="gallery__thumbs" hidden>
+        {%- for media in product.media -%}
+          <button type="button" data-show="{{ media.id }}" aria-label="{{ 'product.pictures' | t }} {{ forloop.index }} · {{ media.alt | default: product.title | escape }}">
+            {%- assign thumb = media.preview_image | default: media -%}
+            {{ thumb | image_url: width: 144 | image_tag: loading: 'lazy', alt: '' }}
+          </button>
+        {%- endfor -%}
+      </div>
+    {%- endif -%}
+  </product-gallery>
+  <div class="product__info" id="buy-{{ section.id }}">
+    <div class="product__intro" {{ decision.shopify_attributes }}>
+      <h1>{{ product.title | escape }}</h1>
+      {%- if decision.settings.outcome != blank -%}<p>{{ decision.settings.outcome | escape }}</p>{%- endif -%}
+    </div>
+    {% render 'buy-box', item: product, form_id: 'main-buy', decision: decision %}
+    {% render 'fieldwork-clips', item: product %}
+    {%- if decision.settings.faq_question != blank and decision.settings.faq_answer != blank -%}
+      <details class="detail"><summary>{{ decision.settings.faq_question | escape }}{% render 'icon', name: 'plus' %}</summary><div>{{ decision.settings.faq_answer | escape | newline_to_br }}</div></details>
+    {%- endif -%}
+    {%- if product.description != blank -%}
+      {%- if decision.settings.outcome != blank or decision.settings.benefit_1 != blank -%}
+        <details class="detail"><summary>{{ 'product.details' | t }}{% render 'icon', name: 'plus' %}</summary><div class="prose">{{ product.description }}</div></details>
+      {%- else -%}
+        <div class="prose">{{ product.description }}</div>
+      {%- endif -%}
+    {%- endif -%}
+    {%- for block in section.blocks -%}
+      {%- case block.type -%}
+        {%- when '@app' -%}{% render block %}
+        {%- when 'detail' -%}
+          <details class="detail" {{ block.shopify_attributes }}><summary>{{ block.settings.title }}{% render 'icon', name: 'plus' %}</summary><div class="prose">{{ block.settings.text }}</div></details>
+      {%- endcase -%}
+    {%- endfor -%}
+  </div>
+</section>
+{%- if decision.settings.question != blank and decision.settings.answer != blank -%}
+  {%- assign position = decision.settings.evidence_image | default: 0 | minus: 1 -%}
+  <section class="product-proof wrap">
+    {%- if position >= 0 and product.images[position] != blank -%}
+      {% render 'picture', image: product.images[position], asset: '', first: false, width: 1400, height: 1400, alt: product.title, sizes: '(min-width: 900px) 48vw, 100vw' %}
+    {%- endif -%}
+    <div>
+      <h2>{{ decision.settings.question | escape }}</h2>
+      <p>{{ decision.settings.answer | escape | newline_to_br }}</p>
+      <a href="#buy-{{ section.id }}">{{ 'product.back' | t }}</a>
+    </div>
+  </section>
+{%- endif -%}
+<buy-bar class="buybar" hidden>
+  <span class="buybar__title">{{ product.title | escape }}</span>
+  <button class="button" type="button">{{ 'product.add' | t }}</button>
+</buy-bar>
+<script type="application/ld+json">{{ product | structured_data }}</script>
+{% schema %}
+{
+  "name": "Product",
+  "settings": [],
+  "blocks": [
+    {
+      "type": "@app"
+    },
+    {
+      "type": "detail",
+      "name": "Detail",
+      "settings": [
+        {
+          "type": "text",
+          "id": "title",
+          "label": "Title",
+          "default": "Detail"
+        },
+        {
+          "type": "richtext",
+          "id": "text",
+          "label": "Text"
+        }
+      ]
+    },
+    {
+      "type": "decision",
+      "name": "Buying details",
+      "settings": [
+        {
+          "type": "product",
+          "id": "item",
+          "label": "Product"
+        },
+        {
+          "type": "text",
+          "id": "outcome",
+          "label": "One-line outcome"
+        },
+        {
+          "type": "text",
+          "id": "benefit_1",
+          "label": "First benefit"
+        },
+        {
+          "type": "text",
+          "id": "benefit_2",
+          "label": "Second benefit"
+        },
+        {
+          "type": "text",
+          "id": "benefit_3",
+          "label": "Third benefit"
+        },
+        {
+          "type": "textarea",
+          "id": "review",
+          "label": "Approved customer quote"
+        },
+        {
+          "type": "text",
+          "id": "source",
+          "label": "Public attribution"
+        },
+        {
+          "type": "text",
+          "id": "question",
+          "label": "Main buyer question"
+        },
+        {
+          "type": "textarea",
+          "id": "answer",
+          "label": "Answer supported by evidence"
+        },
+        {
+          "type": "number",
+          "id": "evidence_image",
+          "label": "Photo number (1 is first, 0 hides it)",
+          "default": 0
+        },
+        {
+          "type": "text",
+          "id": "faq_question",
+          "label": "Additional question"
+        },
+        {
+          "type": "textarea",
+          "id": "faq_answer",
+          "label": "Additional answer"
+        }
+      ]
+    }
+  ]
+}
+{% endschema %}

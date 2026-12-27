@@ -1,0 +1,14 @@
+{%- doc -%}
+  A price, with what it was when it is reduced.
+  @param {variant} variant - the variant to price
+{%- enddoc -%}
+<span class="price">
+  {%- if variant.compare_at_price > variant.price -%}
+    <span class="visually-hidden">{{ 'product.now' | t }}</span>
+    <span>{{ variant.price | money }}</span>
+    <span class="visually-hidden">{{ 'product.was' | t }}</span>
+    <s>{{ variant.compare_at_price | money }}</s>
+  {%- else -%}
+    <span>{{ variant.price | money }}</span>
+  {%- endif -%}
+</span>

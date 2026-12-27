@@ -1,0 +1,35 @@
+{
+  "name": "fieldwork-workspace",
+  "version": "0.1.74",
+  "private": true,
+  "license": "MIT",
+  "type": "module",
+  "description": "Fieldwork Studio browser app and CLI. Unofficial fork of T3 Code.",
+  "packageManager": "pnpm@12.26.0",
+  "engines": {
+    "node": "26.14.0"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/JeshuaCastro/fieldwork-studio.git"
+  },
+  "scripts": {
+    "build": "node scripts/fieldwork-package.mjs --build-only",
+    "start": "node apps/server/dist/bin.mjs",
+    "test": "node scripts/studio-tests.mjs",
+    "typecheck": "node scripts/studio-tests.mjs --types",
+    "test:media": "node scripts/studio-tests.mjs --media",
+    "test:browser": "node scripts/studio-tests.mjs --browser",
+    "pack:studio": "node scripts/fieldwork-package.mjs",
+    "verify:studio": "node scripts/verify-fieldwork-package.mjs",
+    "verify:browser": "node scripts/verify-fieldwork-package.mjs --browser",
+    "check": "effect-tsgo vp check apps/server/src/studio apps/server/src/cli/studioDoctor.ts packages/shared/src/studio apps/web/src/components/studio apps/web/src/components/store",
+    "i18n:check": "pnpm --dir apps/web exec gt generate --check"
+  },
+  "devDependencies": {
+    "@effect/tsgo": "0.76.2",
+    "@shadcn/lint": "0.1.5",
+    "@types/node": "catalog:",
+    "vite-plus": "catalog:"
+  }
+}

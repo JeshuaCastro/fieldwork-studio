@@ -1,0 +1,15 @@
+<section class="page wrap wrap--text"><h1>{{ page.title }}</h1><div class="prose">{{ page.content }}</div>
+  {%- if section.settings.contact -%}
+    {%- form 'contact', class: 'contact' -%}
+      {%- if form.posted_successfully? -%}<p role="status">{{ 'contact.thanks' | t }}</p>{%- endif -%}
+      {%- if form.errors -%}<div role="alert">{{ form.errors | default_errors }}</div>{%- endif -%}
+      <label for="contact-name">{{ 'contact.name' | t }}</label><input id="contact-name" name="contact[name]" autocomplete="name">
+      <label for="contact-email">{{ 'contact.email' | t }}</label><input id="contact-email" type="email" name="contact[email]" autocomplete="email" required>
+      <label for="contact-body">{{ 'contact.message' | t }}</label><textarea id="contact-body" name="contact[body]" rows="6" required></textarea>
+      <button class="button" type="submit">{{ 'contact.send' | t }}</button>
+    {%- endform -%}
+  {%- endif -%}
+</section>
+{% schema %}
+{ "name": "Page", "settings": [{ "type": "checkbox", "id": "contact", "label": "Show contact form", "default": false }] }
+{% endschema %}

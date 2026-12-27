@@ -1,0 +1,46 @@
+{%- doc -%}
+  Everything needed to buy: price, options, quantity and the button.
+  @param {product} item - the product
+  @param {block} [decision] - buying details for this product
+  @param {string} [form_id] - a unique id for this form
+{%- enddoc -%}
+{%- liquid
+  assign chosen = item.selected_or_first_available_variant
+  assign form_id = form_id | default: 'buy'
+-%}
+<product-form class="buy" data-add-label="{{ 'product.add' | t | escape }}" data-sold-out="{{ 'product.sold_out' | t | escape }}" data-unavailable="{{ 'product.unavailable' | t | escape }}" data-url="{{ item.url }}">
+  <div class="buy__price" data-price aria-live="polite">{% render 'price', variant: chosen %}</div>
+  {%- capture points -%}
+    {%- for n in (1..3) -%}
+      {%- assign key = 'benefit_' | append: n -%}
+      {%- if decision.settings[key] != blank -%}<li>{{ decision.settings[key] | escape }}</li>{%- endif -%}
+    {%- endfor -%}
+  {%- endcapture -%}
+  {%- if points != blank -%}<ul class="buy__points">{{ points }}</ul>{%- endif -%}
+  {%- if decision.settings.review != blank and decision.settings.source != blank -%}
+    <figure class="buy__review"><blockquote>{{ decision.settings.review | escape }}</blockquote><figcaption>{{ decision.settings.source | escape }}</figcaption></figure>
+  {%- endif -%}
+  {%- form 'product', item, id: form_id, class: 'buy__form' -%}
+    <input type="hidden" name="id" value="{{ chosen.id }}">
+    {%- unless item.has_only_default_variant -%}
+      {%- for option in item.options_with_values -%}
+        <fieldset class="options">
+          <legend>{{ option.name }}</legend>
+          <div class="options__list">
+            {%- for value in option.values -%}
+              {%- assign value_id = form_id | append: '-' | append: option.position | append: '-' | append: forloop.index -%}
+              <input class="visually-hidden" type="radio" id="{{ value_id }}" name="{{ form_id }}-option-{{ option.position }}" value="{{ value | escape }}" data-option="{{ option.position }}"{% if value.selected %} checked{% endif %}>
+              <label for="{{ value_id }}">{{ value }}</label>
+            {%- endfor -%}
+          </div>
+        </fieldset>
+      {%- endfor -%}
+    {%- endunless -%}
+    <button class="button button--full" type="submit" data-add{% unless chosen.available %} disabled{% endunless %}>
+      <span data-label>{% if chosen.available %}{{ 'product.add' | t }}{% else %}{{ 'product.sold_out' | t }}{% endif %}</span>
+    </button>
+    <p class="buy__error" role="alert" hidden></p>
+    {{ form | payment_terms }}
+  {%- endform -%}
+  <script type="application/json" data-variants>[{%- for variant in item.variants -%}{"id":{{ variant.id }},"options":{{ variant.options | json }},"available":{{ variant.available }},"price":{{ variant.price | money | json }},"was":{% if variant.compare_at_price > variant.price %}{{ variant.compare_at_price | money | json }}{% else %}null{% endif %},"media":{{ variant.featured_media.id | json }}}{%- unless forloop.last -%},{%- endunless -%}{%- endfor -%}]</script>
+</product-form>

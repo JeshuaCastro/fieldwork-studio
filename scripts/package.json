@@ -1,0 +1,9 @@
+{
+  "name": "@t3tools/scripts",
+  "type": "module",
+  "private": true,
+  "devDependencies": {
+    "typescript-legacy": "npm:typescript@~6.0.3",
+    "vite-plus": "catalog:"
+  }
+}

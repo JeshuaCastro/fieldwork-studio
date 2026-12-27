@@ -1,0 +1,15 @@
+{%- paginate collection.products by 24 -%}
+  <section class="listing wrap">
+    <header class="listing__head"><h1>{{ collection.title }}</h1><div class="prose">{{ collection.description }}</div>
+      <form class="sort" method="get"><label for="sort">{{ 'collection.sort' | t }}</label>
+        <select id="sort" name="sort_by" data-submit>{%- assign sort = collection.sort_by | default: collection.default_sort_by -%}{%- for option in collection.sort_options -%}<option value="{{ option.value }}"{% if option.value == sort %} selected{% endif %}>{{ option.name }}</option>{%- endfor -%}</select><noscript><button type="submit">{{ 'collection.apply' | t }}</button></noscript></form>
+    </header>
+    {%- if collection.products.size > 0 -%}
+      <div class="cards">{%- for item in collection.products -%}{% render 'product-card', item: item %}{%- endfor -%}</div>
+    {%- else -%}<p>{{ 'collection.empty' | t }}</p>{%- endif -%}
+    {%- if paginate.pages > 1 -%}<nav class="pages" aria-label="{{ 'general.pages' | t }}">{{ paginate | default_pagination }}</nav>{%- endif -%}
+  </section>
+{%- endpaginate -%}
+{% schema %}
+{ "name": "Collection", "settings": [] }
+{% endschema %}

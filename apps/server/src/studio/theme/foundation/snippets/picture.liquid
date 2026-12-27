@@ -1,0 +1,24 @@
+{%- doc -%}
+  A picture the merchant can change, or the one that ships with the theme.
+  @param {image} [image] - the merchant's own picture
+  @param {string} asset - the file in assets used without one
+  @param {string} alt - what it shows
+  @param {number} width - the file's width
+  @param {number} height - the file's height
+  @param {string} [sizes] - how wide it is shown
+  @param {boolean} [first] - true for a picture in the first screen
+{%- enddoc -%}
+{%- liquid
+  assign load = 'lazy'
+  assign rank = 'auto'
+  if first
+    assign load = 'eager'
+    assign rank = 'high'
+  endif
+  assign shown = sizes | default: '100vw'
+-%}
+{%- if image != blank -%}
+  {{- image | image_url: width: 2400 | image_tag: loading: load, fetchpriority: rank, widths: '480, 800, 1200, 1600, 2400', sizes: shown, alt: image.alt | default: alt -}}
+{%- else -%}
+  <img src="{{ asset | asset_url }}" alt="{{ alt | escape }}" width="{{ width }}" height="{{ height }}" loading="{{ load }}" fetchpriority="{{ rank }}" decoding="async">
+{%- endif -%}

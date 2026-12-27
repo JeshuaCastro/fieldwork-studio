@@ -1,0 +1,6 @@
+<section class="listing wrap"><h1>{{ 'collection.all' | t }}</h1><div class="cards">
+  {%- for item in collections -%}<article class="card"><a class="card__link" href="{{ item.url }}"><span class="card__media">{%- if item.featured_image -%}{{ item.featured_image | image_url: width: 900 | image_tag: loading: 'lazy', alt: '' }}{%- endif -%}</span><span class="card__title">{{ item.title }}</span></a></article>{%- endfor -%}
+</div></section>
+{% schema %}
+{ "name": "Collections", "settings": [] }
+{% endschema %}

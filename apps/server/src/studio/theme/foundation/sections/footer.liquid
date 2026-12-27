@@ -1,0 +1,30 @@
+<footer class="footer">
+  <div class="footer__in wrap">
+    {%- assign name = section.settings.name | default: shop.name -%}
+    <p class="footer__name">{% render 'wordmark', name: name %}</p>
+    {%- if section.settings.menu.links.size > 0 -%}
+      <nav aria-label="{{ 'general.footer' | t }}"><ul>{%- for link in section.settings.menu.links -%}<li><a href="{{ link.url }}">{{ link.title }}</a></li>{%- endfor -%}</ul></nav>
+    {%- endif -%}
+    {%- if section.settings.newsletter -%}
+      {%- form 'customer', class: 'footer__form' -%}
+        <input type="hidden" name="contact[tags]" value="newsletter">
+        <label for="footer-email">{{ section.settings.newsletter_label }}</label>
+        <div class="field"><input id="footer-email" type="email" name="contact[email]" autocomplete="email" required placeholder="{{ 'newsletter.email' | t }}"><button type="submit" aria-label="{{ 'newsletter.join' | t }}">{% render 'icon', name: 'arrow' %}</button></div>
+        {%- if form.posted_successfully? -%}<p role="status">{{ 'newsletter.thanks' | t }}</p>{%- endif -%}
+        {%- if form.errors -%}<p role="alert">{{ form.errors | default_errors }}</p>{%- endif -%}
+      {%- endform -%}
+    {%- endif -%}
+    <ul class="footer__legal">
+      <li>© {{ 'now' | date: '%Y' }} {{ section.settings.name | default: shop.name }}</li>
+      {%- for policy in shop.policies -%}<li><a href="{{ policy.url }}">{{ policy.title }}</a></li>{%- endfor -%}
+    </ul>
+  </div>
+</footer>
+{% schema %}
+{ "name": "Footer", "enabled_on": { "groups": ["footer"] }, "settings": [
+  { "type": "text", "id": "name", "label": "Name" },
+  { "type": "link_list", "id": "menu", "label": "Menu", "default": "footer" },
+  { "type": "checkbox", "id": "newsletter", "label": "Show email sign-up", "default": false },
+  { "type": "text", "id": "newsletter_label", "label": "Sign-up line", "default": "News, now and then" }
+] }
+{% endschema %}

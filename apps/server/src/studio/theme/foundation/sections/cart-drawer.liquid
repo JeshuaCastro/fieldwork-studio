@@ -1,0 +1,26 @@
+<cart-drawer class="drawer" data-section="{{ section.id }}">
+  <dialog class="drawer__panel" aria-labelledby="cart-title">
+    <div class="drawer__head">
+      <h2 id="cart-title">{{ 'cart.title' | t }}{% if cart.item_count > 0 %} <span class="count">{{ cart.item_count }}</span>{% endif %}</h2>
+      <button type="button" data-close aria-label="{{ 'general.close' | t }}">{% render 'icon', name: 'close' %}</button>
+    </div>
+    <div class="drawer__body" data-cart-body>
+      {%- if cart.item_count > 0 -%}
+        <ul class="lines">{%- for item in cart.items -%}{% render 'line-item', item: item %}{%- endfor -%}</ul>
+      {%- else -%}
+        <div class="drawer__empty"><p>{{ 'cart.empty' | t }}</p><a class="button" href="{{ routes.all_products_collection_url }}">{{ 'cart.shop' | t }}</a></div>
+      {%- endif -%}
+    </div>
+    {%- if cart.item_count > 0 -%}
+      <form class="drawer__foot" action="{{ routes.cart_url }}" method="post">
+        <p class="total"><span>{{ 'cart.total' | t }}</span><span>{{ cart.total_price | money }}</span></p>
+        <p class="note">{{ 'cart.taxes' | t }}</p>
+        <button class="button button--full" type="submit" name="checkout">{{ 'cart.checkout' | t }}</button>
+      </form>
+    {%- endif -%}
+    <p class="drawer__error" role="alert" hidden></p>
+  </dialog>
+</cart-drawer>
+{% schema %}
+{ "name": "Cart drawer", "settings": [] }
+{% endschema %}

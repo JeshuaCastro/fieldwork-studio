@@ -1,0 +1,15 @@
+{%- doc -%}
+  One line icon.
+  @param {string} name - bag, menu, close, search, plus, minus or arrow
+{%- enddoc -%}
+<svg class="icon" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+  {%- case name -%}
+    {%- when 'bag' -%}<path d="M5 8h14l-1 12H6L5 8Z M9 8a3 3 0 0 1 6 0"/>
+    {%- when 'menu' -%}<path d="M4 8h16M4 16h16"/>
+    {%- when 'close' -%}<path d="m6 6 12 12M18 6 6 18"/>
+    {%- when 'search' -%}<circle cx="11" cy="11" r="6"/><path d="m16 16 4 4"/>
+    {%- when 'plus' -%}<path d="M12 5v14M5 12h14"/>
+    {%- when 'minus' -%}<path d="M5 12h14"/>
+    {%- when 'arrow' -%}<path d="M5 12h14M13 6l6 6-6 6"/>
+  {%- endcase -%}
+</svg>

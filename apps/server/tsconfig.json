@@ -1,0 +1,18 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    "types": ["node"],
+    "lib": ["ESNext", "esnext.disposable"]
+  },
+  "include": [
+    "src",
+    "schema",
+    "stories",
+    "replays",
+    "testkit",
+    "vite.config.ts",
+    "scripts",
+    "benchmarks",
+    "../../scripts/lib"
+  ]
+}

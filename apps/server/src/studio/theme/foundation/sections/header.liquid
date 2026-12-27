@@ -1,0 +1,28 @@
+<site-header class="header">
+  <button class="header__menu" type="button" aria-expanded="false" aria-controls="site-menu" aria-label="{{ 'general.menu' | t }}">{% render 'icon', name: 'menu' %}</button>
+  <a class="header__logo" href="{{ routes.root_url }}">
+    {%- if section.settings.logo -%}
+      {{ section.settings.logo | image_url: width: 400 | image_tag: alt: shop.name, height: 32, loading: 'eager' }}
+    {%- else -%}{%- assign name = section.settings.name | default: shop.name -%}{% render 'wordmark', name: name %}{%- endif -%}
+  </a>
+  <nav class="header__nav" id="site-menu" aria-label="{{ 'general.menu' | t }}">
+    <ul>
+      {%- for link in section.settings.menu.links -%}
+        <li><a href="{{ link.url }}"{% if link.current %} aria-current="page"{% endif %}>{{ link.title }}</a>
+          {%- if link.links.size > 0 -%}<ul>{%- for child in link.links -%}<li><a href="{{ child.url }}">{{ child.title }}</a></li>{%- endfor -%}</ul>{%- endif -%}
+        </li>
+      {%- endfor -%}
+    </ul>
+  </nav>
+  <div class="header__tools">
+    <a href="{{ routes.search_url }}" aria-label="{{ 'general.search' | t }}">{% render 'icon', name: 'search' %}</a>
+    <a class="header__cart" href="{{ routes.cart_url }}" data-open-cart aria-label="{{ 'cart.title' | t }}">{% render 'icon', name: 'bag' %}<span class="header__count" data-cart-count{% if cart.item_count == 0 %} hidden{% endif %}>{{ cart.item_count }}</span></a>
+  </div>
+</site-header>
+{% schema %}
+{ "name": "Header", "enabled_on": { "groups": ["header"] }, "settings": [
+  { "type": "text", "id": "name", "label": "Name", "info": "Your store's name is used when this is empty." },
+  { "type": "image_picker", "id": "logo", "label": "Logo" },
+  { "type": "link_list", "id": "menu", "label": "Menu", "default": "main-menu" }
+] }
+{% endschema %}

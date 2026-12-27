@@ -1,0 +1,13 @@
+{%- paginate search.results by 24 -%}
+  <section class="listing wrap"><h1>{{ 'search.title' | t }}</h1>
+    <form class="field" action="{{ routes.search_url }}" role="search"><input type="search" name="q" value="{{ search.terms | escape }}" aria-label="{{ 'general.search' | t }}"><button type="submit" aria-label="{{ 'general.search' | t }}">{% render 'icon', name: 'search' %}</button></form>
+    {%- if search.performed -%}
+      <p role="status">{{ 'search.results' | t: count: search.results_count, terms: search.terms }}</p>
+      <div class="cards">{%- for item in search.results -%}{%- if item.object_type == 'product' -%}{% render 'product-card', item: item %}{%- else -%}<article class="card"><a class="card__link" href="{{ item.url }}"><span class="card__title">{{ item.title }}</span></a></article>{%- endif -%}{%- endfor -%}</div>
+    {%- endif -%}
+    {%- if paginate.pages > 1 -%}<nav class="pages" aria-label="{{ 'general.pages' | t }}">{{ paginate | default_pagination }}</nav>{%- endif -%}
+  </section>
+{%- endpaginate -%}
+{% schema %}
+{ "name": "Search", "settings": [] }
+{% endschema %}

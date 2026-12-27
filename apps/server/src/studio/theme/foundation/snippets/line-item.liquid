@@ -1,0 +1,23 @@
+{%- doc -%}
+  One line of the cart. Used by the drawer and the cart page.
+  @param {line_item} item - the line
+{%- enddoc -%}
+<li class="line" data-line="{{ item.index | plus: 1 }}">
+  <a class="line__media" href="{{ item.url }}" tabindex="-1" aria-hidden="true">
+    {%- if item.image -%}{{ item.image | image_url: width: 240 | image_tag: loading: 'lazy', alt: '' }}{%- endif -%}
+  </a>
+  <div class="line__body">
+    <a class="line__title" href="{{ item.url }}">{{ item.product.title }}</a>
+    {%- unless item.product.has_only_default_variant -%}<span class="line__option">{{ item.variant.title }}</span>{%- endunless -%}
+    {%- for discount in item.line_level_discount_allocations -%}<span class="line__option">{{ discount.discount_application.title }}</span>{%- endfor -%}
+    <div class="line__row">
+      <div class="stepper" role="group" aria-label="{{ 'cart.quantity' | t }}">
+        <button type="button" data-qty="{{ item.quantity | minus: 1 }}" aria-label="{{ 'cart.fewer' | t: title: item.title }}">{% render 'icon', name: 'minus' %}</button>
+        <span aria-live="polite">{{ item.quantity }}</span>
+        <button type="button" data-qty="{{ item.quantity | plus: 1 }}" aria-label="{{ 'cart.more' | t: title: item.title }}">{% render 'icon', name: 'plus' %}</button>
+      </div>
+      <span class="price">{{ item.final_line_price | money }}</span>
+    </div>
+  </div>
+  <button class="line__remove" type="button" data-qty="0" aria-label="{{ 'cart.remove' | t: title: item.title }}">{% render 'icon', name: 'close' %}</button>
+</li>

@@ -1,0 +1,21 @@
+{%- doc -%}
+  @param {product} item - product whose approved demonstrations belong here
+{%- enddoc -%}
+{%- capture clips -%}
+{% comment %}fw-start{% endcomment %}{% comment %}fw-end{% endcomment %}
+{%- endcapture -%}
+{%- if clips == blank -%}
+  {%- capture clips -%}
+    {%- for media in item.media -%}
+      {%- if media.media_type == 'video' -%}
+        <figure>{{ media | video_tag: controls: true, playsinline: true, preload: 'none' }}</figure>
+      {%- endif -%}
+    {%- endfor -%}
+  {%- endcapture -%}
+{%- endif -%}
+{%- if clips != blank -%}
+  <div class="product-clips">
+    <h2>{{ 'product.clips' | t }}</h2>
+    <div class="product-clips__rail" tabindex="0" role="region" aria-label="{{ 'product.clips' | t }}">{{ clips }}</div>
+  </div>
+{%- endif -%}

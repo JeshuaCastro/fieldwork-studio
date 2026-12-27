@@ -1,0 +1,18 @@
+<section class="cart wrap" data-section="{{ section.id }}">
+  <h1>{{ 'cart.title' | t }}</h1>
+  {%- if cart.item_count > 0 -%}
+    <div class="cart__in">
+      <cart-lines data-cart-body><ul class="lines">{%- for item in cart.items -%}{% render 'line-item', item: item %}{%- endfor -%}</ul></cart-lines>
+      <form class="cart__sum" action="{{ routes.cart_url }}" method="post">
+        {%- for discount in cart.cart_level_discount_applications -%}<p class="total"><span>{{ discount.title }}</span><span>−{{ discount.total_allocated_amount | money }}</span></p>{%- endfor -%}
+        <p class="total"><span>{{ 'cart.total' | t }}</span><span>{{ cart.total_price | money }}</span></p>
+        <p class="note">{{ 'cart.taxes' | t }}</p>
+        <button class="button button--full" type="submit" name="checkout">{{ 'cart.checkout' | t }}</button>
+        {%- if additional_checkout_buttons -%}<div class="wallets">{{ content_for_additional_checkout_buttons }}</div>{%- endif -%}
+      </form>
+    </div>
+  {%- else -%}<p>{{ 'cart.empty' | t }}</p><a class="button" href="{{ routes.all_products_collection_url }}">{{ 'cart.shop' | t }}</a>{%- endif -%}
+</section>
+{% schema %}
+{ "name": "Cart", "settings": [] }
+{% endschema %}

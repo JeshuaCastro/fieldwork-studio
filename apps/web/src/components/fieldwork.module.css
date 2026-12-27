@@ -1,0 +1,55 @@
+.places {
+  padding-block: 0.2rem 0.6rem;
+  margin-bottom: 0.35rem;
+  border-bottom: 1px solid var(--sidebar-border);
+}
+.places [aria-current="page"] {
+  box-shadow:
+    0 1px 3px #221b0f0a,
+    inset 0 0 0 1px var(--border);
+  font-weight: 550;
+}
+.places [data-slot="sidebar-menu-button"] {
+  min-height: 2.4rem;
+  border-radius: 0.72rem;
+}
+.mark {
+  display: block;
+  flex: none;
+}
+.places .mark {
+  width: 1.3rem;
+  height: 1.3rem;
+  color: inherit;
+}
+.places [aria-current="page"] .face {
+  fill: currentColor;
+}
+.places [aria-current="page"] .detail {
+  color: var(--sidebar-row-selected);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .places .face {
+    transition: fill 0.14s;
+  }
+  .places .mark {
+    transition: color 0.14s;
+  }
+}
+.count {
+  display: inline-grid;
+  place-items: center;
+  background: color-mix(in srgb, var(--foreground) 7%, transparent);
+  border-radius: 2rem;
+  min-width: 1.45rem;
+  padding-inline: 0.38rem;
+  font-size: 0.75rem;
+  line-height: 1.35rem;
+  color: var(--muted-foreground);
+  font-weight: 550;
+  font-variant-numeric: tabular-nums;
+}
+.places .count {
+  background: var(--foreground);
+  color: var(--background);
+}

@@ -1,0 +1,67 @@
+{
+  "general": {
+    "skip": "Skip to content",
+    "menu": "Menu",
+    "footer": "Footer",
+    "search": "Search",
+    "close": "Close",
+    "pages": "Pages"
+  },
+  "product": {
+    "add": "Add to cart",
+    "adding": "Adding…",
+    "sold_out": "Sold out",
+    "from": "From",
+    "now": "Price",
+    "was": "Was",
+    "pictures": "Pictures",
+    "details": "Product details",
+    "clips": "See it in use",
+    "back": "Back to buying options",
+    "unavailable": "Not available"
+  },
+  "cart": {
+    "title": "Cart",
+    "empty": "Nothing in here yet.",
+    "shop": "Browse products",
+    "total": "Total",
+    "taxes": "Taxes and shipping are worked out at checkout.",
+    "checkout": "Check out",
+    "quantity": "Quantity",
+    "fewer": "One less {{ title }}",
+    "more": "One more {{ title }}",
+    "remove": "Remove {{ title }}",
+    "error": "That did not work. Try again."
+  },
+  "collection": {
+    "sort": "Sort by",
+    "apply": "Apply",
+    "empty": "No products here yet.",
+    "all": "Collections"
+  },
+  "search": {
+    "title": "Search",
+    "results": "{{ count }} results for “{{ terms }}”"
+  },
+  "newsletter": {
+    "email": "Your email",
+    "join": "Join",
+    "thanks": "Thank you. You are on the list."
+  },
+  "contact": {
+    "name": "Name",
+    "email": "Email",
+    "message": "Message",
+    "send": "Send",
+    "thanks": "Thank you. We will write back."
+  },
+  "password": {
+    "label": "Password",
+    "enter": "Enter"
+  },
+  "missing": {
+    "title": "This page is gone",
+    "text": "The link may be old, or typed wrong.",
+    "home": "Back to the start"
+  }
+}

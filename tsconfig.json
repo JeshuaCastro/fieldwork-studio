@@ -1,0 +1,5 @@
+{
+  // Keep path resolution inside this workspace, even when a parent folder has its own tsconfig.
+  "extends": "./tsconfig.base.json",
+  "include": ["vite.config.ts"]
+}
