@@ -1,0 +1,13 @@
+{
+  "version": "0.1.75",
+  "sha256": {
+    "Fieldwork-0.1.75-mac-x64.dmg": "254e1429a975be6826f8b64ec6e00025b29d8160273fad2559579762091c1bee",
+    "Fieldwork-0.1.75-linux-x64.deb": "30e6da68d032556568ad2b57655703523f2f1b70ec58b2b3e4289a004b4d89bd",
+    "Fieldwork-0.1.75-mac-arm64.dmg": "38de4dffa196930b1e8e3da90b62f0daa9b19223057c56155f6b218261af5f82",
+    "Fieldwork-0.1.75-linux-arm64.AppImage": "5f2d119aa873f933dd2eb06b6efc807bc76ba171d3227d549edaa8ef2f40ac27",
+    "Fieldwork-0.1.75-win-x64.exe": "5f73fedb52c0101fb5c628c265af59e77b1cee0e48e290f6090c8693d9ec77d1",
+    "Fieldwork-0.1.75-win-arm64.exe": "668c1c2b88de3d27911cdb9a9e4a0c27f10c1b7e3e2bf54f648a769a26aefc0f",
+    "Fieldwork-0.1.75-linux-x64.AppImage": "f71e6796c2ac968cf5113b9ed34a1735cb44b5cbd444fd941739ba238d323837",
+    "Fieldwork-0.1.75-linux-arm64.deb": "fb988a157f610c5a3d241ffd1d37ce2db1fe30801283bcb293b013a09b581740"
+  }
+}

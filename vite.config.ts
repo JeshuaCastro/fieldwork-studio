@@ -662,8 +662,8 @@ export default defineConfig({
         rules: { "t3code/no-global-process-runtime": "off" },
       },
       {
-        // The `t3` npm launcher is published as plain, dependency-free Node.
-        files: ["scripts/npm-launcher/**"],
+        // The npm launchers are published as plain, dependency-free Node.
+        files: ["scripts/npm-launcher/**", "packaging/desktop-installer/**"],
         rules: {
           "t3code/no-global-process-runtime": "off",
           "t3code/namespace-node-imports": "off",

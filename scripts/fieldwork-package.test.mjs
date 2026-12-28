@@ -39,10 +39,9 @@ NodeTest.test(
     NodeAssert.equal(pkg.version, version);
     NodeAssert.equal(pkg.license, "MIT");
     NodeAssert.equal(pkg.scripts, undefined);
-    NodeAssert.equal(pkg.private, undefined);
+    NodeAssert.equal(pkg.private, true);
     NodeAssert.deepEqual(pkg.bin, { fieldwork: "./dist/bin.mjs" });
-    NodeAssert.equal(pkg.publishConfig.registry, "https://registry.npmjs.org/");
-    NodeAssert.equal(pkg.publishConfig.access, "public");
+    NodeAssert.equal(pkg.publishConfig, undefined);
     NodeAssert.match(pkg.repository.url, /\/JeshuaCastro\/fieldwork-studio\.git$/u);
     const all = { ...pkg.dependencies, ...pkg.peerDependencies };
     for (const [key, value] of Object.entries(all)) {

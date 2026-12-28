@@ -16,28 +16,15 @@ Create a product video from a catalog, cut your own footage, send an editable pr
 
 Video exports require FFmpeg with ffprobe, libx264 and AAC. Bring your own subscriptions for AI tools. This preview requires manual updates.
 
-## Optional terminal and browser version
+## Download from the terminal
 
-Use Node.js 26 with npm. The [Fieldwork Studio package](https://www.npmjs.com/package/fieldwork-studio) includes the local server and browser app. Start in a directory you trust.
+With Node.js 20.19 or newer, run this command on the computer where you want the desktop app.
 
 ```sh
-npm install --global fieldwork-studio
-fieldwork doctor --studio
-fieldwork
+npx fieldwork-studio
 ```
 
-For a one-time launch, run `npx fieldwork-studio`. npm caches the download.
-
-For video rendering, install [FFmpeg](https://ffmpeg.org/download.html) with ffprobe, libx264 and AAC. The doctor command also checks editor ZIP support and optional integrations.
-
-The server opens your browser. For a terminal-only launch run `fieldwork serve` and open its private pairing link. Use Ctrl+C to stop. Projects live under `~/.fieldwork` by default. Use `fieldwork --base-dir /absolute/path/to/another/profile` to try a separate workspace. To remove the global command, stop Fieldwork and run `npm uninstall --global fieldwork-studio`. Your workspace and project files stay on disk.
-
-<details>
-<summary>Install the verified GitHub archive for v0.1.74</summary>
-
-The [release archive](https://github.com/JeshuaCastro/fieldwork-studio/releases/download/v0.1.74/fieldwork-studio-0.1.74.tgz) matches the [npm package for 0.1.74](https://www.npmjs.com/package/fieldwork-studio/v/0.1.74). Download the `.tgz` and `.tgz.sha256` from [GitHub Releases](https://github.com/JeshuaCastro/fieldwork-studio/releases/tag/v0.1.74). From that folder run `shasum -a 256 -c fieldwork-studio-0.1.74.tgz.sha256` on macOS or `sha256sum -c fieldwork-studio-0.1.74.tgz.sha256` on Linux. On Windows compare `Get-FileHash .\fieldwork-studio-0.1.74.tgz -Algorithm SHA256` with the supplied checksum. Then run `npm install --global ./fieldwork-studio-0.1.74.tgz`.
-
-</details>
+The npm package downloads the correct desktop build for your operating system and processor, verifies the file against the bundled SHA-256 checksum and opens the installer. Use `--download-only` to save it without opening. Linux users get the AppImage. To install the Debian package instead, use the downloads above.
 
 ## Your first product video
 
@@ -58,6 +45,6 @@ You can also choose **Edit footage** to start directly with media. Local editing
 
 ## Learn more
 
-Read the [Studio guide](./docs/user/studio.md), [development and testing instructions](./CONTRIBUTING.md) and [security guidance](./SECURITY.md). The open-source release contains the web app and CLI. Some parts of the guide refer to features specific to local desktop builds.
+Read the [Studio guide](./docs/user/studio.md), [development and testing instructions](./CONTRIBUTING.md) and [security guidance](./SECURITY.md). The source includes the Electron app, its local service and the desktop downloader.
 
 The [MIT license](./LICENSE) applies to the code. The [fork notice](./NOTICE.md) and [upstream trademark policy](./TRADEMARK.md) explain attribution, branding and third-party materials. The [HEIC decoder and LAME audio encoder](./NOTICE.md#replaceable-media-libraries) are separate LGPL libraries. Provider accounts, subscriptions, models and externally installed tools have their own terms.

@@ -1,8 +1,8 @@
 # Contributing to Fieldwork Studio
 
-This repository contains the Electron app, web app, the Node CLI, shared packages and their Studio tests. Changes to the fork belong here. Please use small, focused patches, describe the creator workflow they affect and include a regression test. Use synthetic data in reports and fixtures.
+This repository contains the Electron app, its renderer, the local Node service, shared packages and their Studio tests. Changes to the fork belong here. Please use small, focused patches, describe the creator workflow they affect and include a regression test. Use synthetic data in reports and fixtures.
 
-## Build from a clean checkout
+## Run the development server from a clean checkout
 
 Use Node.js 26.14.0 and pnpm 12.26.0 as pinned in `package.json`. On a system with npm, `npm install --global pnpm@12.26.0` installs the project package manager. On Windows, use WSL for development if you need the Unix test fixtures. Native dependencies may require a compiler and Python if prebuilt binaries are unavailable.
 
@@ -12,7 +12,7 @@ npm run build
 npm start
 ```
 
-This runs Fieldwork under your user account. Use a temporary profile for testing. Stop the first server with Ctrl+C before starting another on the same port.
+This starts a development server. Distributed apps use Electron. Use a temporary profile for testing. Stop the first server with Ctrl+C before starting another on the same port.
 
 ```sh
 npm start -- --base-dir /absolute/path/to/your/test-profile
@@ -36,22 +36,21 @@ Use `--arch x64` on Intel Macs or `--arch arm64` on Windows and Linux ARM64. The
 - `npm run test:media` also exercises FFmpeg and ffprobe. Install FFmpeg with libx264 and AAC and a ZIP utility. Set `FIELDWORK_TEST_BLENDER=1` or `FIELDWORK_TEST_BLOODSHOT=1` only when the corresponding integration is installed and configured.
 - `npm run test:browser` runs web components in Chromium. Install the matching Playwright Chromium runtime with `pnpm --dir apps/web exec playwright install chromium` first.
 - `npm run typecheck` checks the full browser and server TypeScript projects in sequence. `npm run check` checks Studio formatting, lint and types. Update translated UI strings along with their English source.
-- `npm run pack:studio` builds and packages the web client and CLI in `release/`. `npm run verify:studio` checks the checksum, installs that archive into an isolated directory and launches the server on loopback. `npm run verify:browser` exercises a product video and editor handoff with Chromium, FFmpeg and a ZIP utility. The test harness removes its own installs, media and profiles on exit.
+- `npm run verify:studio` tests the desktop downloader and checks that all eight release files have pinned checksums.
 
-The private root and app manifests are development workspaces. Only the staged package from `scripts/fieldwork-package.mjs` is intended for npm. Review the exact archive and notices before distribution. Keep generated builds, keys, original campaign assets and profiles out of commits.
+### Release the desktop downloader
 
-### Verify a public npm release
+Only `packaging/desktop-installer` is intended for npm. The server and renderer are private development components. Keep generated builds, keys, original campaign assets and profiles out of commits.
 
-Keep the exact `.tgz` and matching `.tgz.sha256` side by side. From a checkout of the same version, run the following with the original archive path. The path defaults to the archive in `release/`.
+After the six first-launch jobs pass, verify all eight artifacts against the release checksums. Use the app version and the verified SHA256SUMS file to prepare the launcher. Bump its own package version for each npm release.
 
 ```sh
-npm run verify:studio -- --from-registry
-npm run verify:browser -- --from-registry /absolute/path/to/fieldwork-studio-0.1.74.tgz
+node packaging/desktop-installer/manifest.mjs 0.1.75 /path/to/SHA256SUMS
+npm run verify:studio
+npm run pack:studio
 ```
 
-These checks read the public `latest` tag and compare npm’s SHA-512 integrity value against the archive before installing the exact version into a disposable profile. The browser check also renders a product video and reopens its editor ZIP. A rebuilt archive can have a different checksum. Use the file that was published.
-
-The registry may show `0.0.0-stage` while [npm scans a new release](https://github.blog/changelog/2026-07-28-npm-publish-time-malware-scanning-and-dual-use-metadata/). Check `npm stage list fieldwork-studio` and publisher notifications, then rerun verification once the version is available. A successful upload alone does not confirm that users can install it.
+Review the exact archive and notices before publishing. After publication, compare `npm view fieldwork-studio@latest version dist.integrity` with the published archive. Test `npx fieldwork-studio --download-only` in a clean directory and confirm that its installer matches the release checksum.
 
 ## Where to work
 
@@ -79,7 +78,7 @@ git -C "$FIELDWORK_TOOLS/bloodshot-source" checkout --detach ff7732d4d4068367405
 (cd "$FIELDWORK_TOOLS/bloodshot-source" && ./scripts/bloodshot setup)
 node scripts/prepare-studio-bloodshot.mjs "$FIELDWORK_TOOLS/bloodshot-source"
 export FIELDWORK_BLOODSHOT_DIR="$FIELDWORK_TOOLS/bloodshot-v0.1.1-mac-arm64"
-fieldwork doctor --studio
+npm start -- doctor --studio
 ```
 
-Launch Fieldwork with the same environment. The helper checks the source revision and keeps the renderer binaries with their notices. After a successful check, the temporary Bloodshot source checkout and its build output can be removed. Keep the directory named in `FIELDWORK_BLOODSHOT_DIR`. For a local source build, substitute `npm start -- doctor --studio` for the installed command.
+Launch Fieldwork with the same environment. The helper checks the source revision and keeps the renderer binaries with their notices. After a successful check, the temporary Bloodshot source checkout and its build output can be removed. Keep the directory named in `FIELDWORK_BLOODSHOT_DIR`.

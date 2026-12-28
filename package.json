@@ -22,9 +22,8 @@
     "typecheck": "node scripts/studio-tests.mjs --types",
     "test:media": "node scripts/studio-tests.mjs --media",
     "test:browser": "node scripts/studio-tests.mjs --browser",
-    "pack:studio": "node scripts/fieldwork-package.mjs",
-    "verify:studio": "node scripts/verify-fieldwork-package.mjs",
-    "verify:browser": "node scripts/verify-fieldwork-package.mjs --browser",
+    "pack:studio": "npm pack ./packaging/desktop-installer",
+    "verify:studio": "node --test packaging/desktop-installer/install.test.mjs && node packaging/desktop-installer/manifest.mjs --check",
     "check": "effect-tsgo vp check apps/server/src/studio apps/server/src/cli/studioDoctor.ts packages/shared/src/studio apps/web/src/components/studio apps/web/src/components/store",
     "i18n:check": "pnpm --dir apps/web exec gt generate --check"
   },

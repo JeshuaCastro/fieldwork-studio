@@ -1,0 +1,43 @@
+{
+  "name": "fieldwork-studio",
+  "version": "0.1.76",
+  "description": "Download the Fieldwork Studio Electron app for macOS, Windows and Linux. Unofficial fork of T3 Code.",
+  "homepage": "https://tryfieldwork.vercel.app",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/JeshuaCastro/fieldwork-studio.git",
+    "directory": "packaging/desktop-installer"
+  },
+  "bin": {
+    "fieldwork": "./install.mjs"
+  },
+  "files": [
+    "install.mjs",
+    "desktop.json",
+    "LICENSE",
+    "NOTICE.md",
+    "TRADEMARK.md"
+  ],
+  "os": [
+    "darwin",
+    "win32",
+    "linux"
+  ],
+  "cpu": [
+    "arm64",
+    "x64"
+  ],
+  "type": "module",
+  "publishConfig": {
+    "access": "public",
+    "registry": "https://registry.npmjs.org/"
+  },
+  "scripts": {
+    "test": "node --test install.test.mjs",
+    "prepack": "node manifest.mjs --check"
+  },
+  "engines": {
+    "node": ">=20.19.0"
+  }
+}

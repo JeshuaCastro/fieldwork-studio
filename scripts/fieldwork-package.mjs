@@ -62,7 +62,7 @@ export function packageManifest() {
     repository: { type: "git", url: "git+https://github.com/JeshuaCastro/fieldwork-studio.git" },
     homepage: "https://github.com/JeshuaCastro/fieldwork-studio#readme",
     bugs: { url: "https://github.com/JeshuaCastro/fieldwork-studio/issues" },
-    publishConfig: { access: "public", registry: "https://registry.npmjs.org/" },
+    private: true,
   };
 }
 
