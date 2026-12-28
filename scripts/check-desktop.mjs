@@ -1,59 +1,52 @@
-import assert from "node:assert/strict";
-import { createHash } from "node:crypto";
-import { spawn } from "node:child_process";
-import {
-  copyFileSync,
-  createReadStream,
-  mkdirSync,
-  mkdtempSync,
-  readFileSync,
-  readdirSync,
-  rmSync,
-  writeFileSync,
-} from "node:fs";
-import { join } from "node:path";
-import { tmpdir } from "node:os";
-import { once } from "node:events";
-import { setTimeout as delay } from "node:timers/promises";
+import * as NodeAssert from "node:assert/strict";
+import * as NodeCrypto from "node:crypto";
+import * as NodeChildProcess from "node:child_process";
+import * as NodeFS from "node:fs";
+import * as NodePath from "node:path";
+import * as NodeOS from "node:os";
+import * as NodeEvents from "node:events";
+import * as NodeTimersPromises from "node:timers/promises";
 import { chromium } from "playwright-core";
 import server from "../apps/server/package.json" with { type: "json" };
 
 const [, , action, input, arch] = process.argv;
 if (action === "stage") {
-  const id = JSON.parse(readFileSync("release/fieldwork-identity.json", "utf8"));
-  assert.equal(id.productName, "Fieldwork");
-  assert.equal(id.version, server.version);
-  assert.equal(id.platform, input + "-" + arch);
+  const id = JSON.parse(NodeFS.readFileSync("release/fieldwork-identity.json", "utf8"));
+  NodeAssert.equal(id.productName, "Fieldwork");
+  NodeAssert.equal(id.version, server.version);
+  NodeAssert.equal(id.platform, input + "-" + arch);
   const types = { mac: ["dmg"], win: ["exe"], linux: ["AppImage", "deb"] }[input];
-  mkdirSync("installers", { recursive: true });
+  NodeFS.mkdirSync("installers", { recursive: true });
   for (const ext of types) {
-    const files = readdirSync("release").filter((n) => n.endsWith("." + ext));
-    assert.equal(files.length, 1);
+    const files = NodeFS.readdirSync("release").filter((n) => n.endsWith("." + ext));
+    NodeAssert.equal(files.length, 1);
     const name = "Fieldwork-" + id.version + "-" + id.platform + "." + ext;
-    const file = join("installers", name);
-    copyFileSync(join("release", files[0]), file);
-    const hash = createHash("sha256");
-    for await (const chunk of createReadStream(file)) hash.update(chunk);
+    const file = NodePath.join("installers", name);
+    NodeFS.copyFileSync(NodePath.join("release", files[0]), file);
+    const hash = NodeCrypto.createHash("sha256");
+    for await (const chunk of NodeFS.createReadStream(file)) hash.update(chunk);
     const checksum = hash.digest("hex") + "  " + name;
-    writeFileSync(file + ".sha256", checksum + "\n");
+    NodeFS.writeFileSync(file + ".sha256", checksum + "\n");
     console.log(checksum);
   }
 } else if (action === "open") {
-  const home = mkdtempSync(join(tmpdir(), "fieldwork-launch-"));
-  const child = spawn(
+  const home = NodeFS.mkdtempSync(NodePath.join(NodeOS.tmpdir(), "fieldwork-launch-"));
+  const child = NodeChildProcess.spawn(
     input,
     [
-      ...(process.platform === "linux" && process.env.CI ? ["--no-sandbox"] : []),
+      ...(process.env.RUNNER_OS === "Linux" && process.env.GITHUB_ACTIONS ? ["--no-sandbox"] : []),
       "--remote-debugging-port=0",
-      "--user-data-dir=" + join(home, "profile"),
+      "--user-data-dir=" + NodePath.join(home, "profile"),
     ],
     {
       stdio: ["ignore", "ignore", "pipe"],
       cwd: home,
       env: {
         ...process.env,
-        FIELDWORK_HOME: join(home, "data"),
-        FIELDWORK_DESKTOP_USER_DATA_DIR: join(home, "profile"),
+        ELECTRON_RUN_AS_NODE: undefined,
+        NODE_OPTIONS: undefined,
+        FIELDWORK_HOME: NodePath.join(home, "data"),
+        FIELDWORK_DESKTOP_USER_DATA_DIR: NodePath.join(home, "profile"),
         FIELDWORK_DISABLE_AUTO_UPDATE: "true",
         FIELDWORK_TELEMETRY_ENABLED: "false",
         LANG: "en_US.UTF-8",
@@ -90,11 +83,11 @@ if (action === "stage") {
   } finally {
     await browser?.close().catch(() => {});
     if (child.pid && child.exitCode === null && child.signalCode === null) {
-      const exited = once(child, "exit");
+      const exited = NodeEvents.once(child, "exit");
       child.kill();
-      await Promise.race([exited, delay(6000, undefined, { ref: false })]);
+      await Promise.race([exited, NodeTimersPromises.setTimeout(6000, undefined, { ref: false })]);
       if (child.exitCode === null && child.signalCode === null) child.kill("SIGKILL");
     }
-    rmSync(home, { recursive: true, force: true, maxRetries: 6 });
+    NodeFS.rmSync(home, { recursive: true, force: true, maxRetries: 6 });
   }
 } else throw new Error("Use stage or open");

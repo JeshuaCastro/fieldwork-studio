@@ -12,8 +12,8 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { os: mac, arch: arm64, runner: macos-15, target: dmg }
-          - { os: mac, arch: x64, runner: macos-15-intel, target: dmg }
+          - { os: mac, arch: arm64, runner: macos-26, target: dmg }
+          - { os: mac, arch: x64, runner: macos-26-intel, target: dmg }
           - { os: win, arch: x64, runner: windows-2025, target: nsis }
           - { os: win, arch: arm64, runner: windows-11-arm, target: nsis }
           - { os: linux, arch: x64, runner: ubuntu-24.04, target: AppImage }
@@ -37,7 +37,7 @@ jobs:
         if: runner.os == 'Linux'
         run: |
           sudo apt-get update -qq
-          sudo apt-get install -y libsecret-1-dev libxkbcommon-dev libwayland-dev libgtk-3-0t64 libnss3 libasound2t64 xvfb xauth fakeroot rpm
+          sudo apt-get install -y libsecret-1-dev libxkbcommon-dev libwayland-dev libgtk-3-0t64 libnss3 libasound2t64 xvfb xauth fakeroot rpm imagemagick
       - name: Install pinned build tools
         shell: bash
         run: |
