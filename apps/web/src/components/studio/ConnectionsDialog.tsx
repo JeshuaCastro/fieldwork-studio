@@ -40,7 +40,12 @@ import { useNewProject } from "./newProject";
 import { Activity, StudioLoading } from "./StudioLoading";
 import { useChannels } from "./studioNames";
 
-const POSTING = ["instagram", "tiktok", "youtube"] as const satisfies StudioPostingChannel[];
+const POSTING = [
+  "instagram",
+  "facebook",
+  "tiktok",
+  "youtube",
+] as const satisfies StudioPostingChannel[];
 
 type Standing = "on" | "waiting" | "problem" | "off";
 

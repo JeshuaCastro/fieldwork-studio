@@ -11,6 +11,7 @@ const files = import.meta.glob<string>("./logos/*.svg", {
 const PLAIN = new Set([
   "elevenlabs",
   "blackforestlabs",
+  "facebook",
   "fuser",
   "ideogram",
   "instagram",

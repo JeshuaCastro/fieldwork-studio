@@ -48,6 +48,8 @@ export interface StudioAccounts {
     youtubePrivacy: string | null;
     /** Take the movie, then drop the connection instead of answering. */
     loseNextPost: boolean;
+    /** Why Facebook turns the next reels down after taking them. */
+    facebookProblem: string | null;
     /** How long a new sign-in lasts. */
     seconds: number;
   };
@@ -68,7 +70,9 @@ export const PRODUCT_ID = "gid://shopify/Product/1";
 export const CHANNEL_APP = { id: "channel-app", secret: "channel-app-secret" };
 export const TIKTOK_POST = "7412345678901234567";
 export const INSTAGRAM_POST = "18000000000000001";
+export const FACEBOOK_POST = "900100200300400";
 export const META_TOKEN = "meta-token";
+export const PAGE_TOKEN = "page-token";
 export const SHOP_TOKEN = "shop-token";
 
 export const startStudioAccounts = async (port = 0): Promise<StudioAccounts> => {
@@ -84,7 +88,9 @@ export const startStudioAccounts = async (port = 0): Promise<StudioAccounts> => 
       pages: [],
       visits: [],
       loseNextWrite: false,
-      themes: [{ id: "gid://shopify/OnlineStoreTheme/1", name: "Horizon", role: "MAIN", files: {} }],
+      themes: [
+        { id: "gid://shopify/OnlineStoreTheme/1", name: "Horizon", role: "MAIN", files: {} },
+      ],
       themesRefused: false,
       menu: {
         id: "gid://shopify/Menu/1",
@@ -104,7 +110,14 @@ export const startStudioAccounts = async (port = 0): Promise<StudioAccounts> => 
       },
       day: 0,
     },
-    channels: { views: {}, signIns: 0, youtubePrivacy: null, loseNextPost: false, seconds: 86400 },
+    channels: {
+      views: {},
+      signIns: 0,
+      youtubePrivacy: null,
+      loseNextPost: false,
+      facebookProblem: null,
+      seconds: 86400,
+    },
   };
   const { channels, meta, requests, shop } = accounts;
   let draftSku = "";
@@ -251,6 +264,45 @@ export const startStudioAccounts = async (port = 0): Promise<StudioAccounts> => 
         });
       }
       if (url.pathname === "/ig-upload/container-1") return answer({ success: true });
+      if (url.pathname === `/fb-upload/${FACEBOOK_POST}`)
+        return request.headers.authorization === `OAuth ${PAGE_TOKEN}`
+          ? answer({ success: true })
+          : answer({ debug_info: { type: "NotAuthorizedError" } }, 401);
+      if (request.headers.authorization === `Bearer ${PAGE_TOKEN}`) {
+        if (url.pathname === "/page-1/video_reels") {
+          if (body.upload_phase === "start") return answer({ video_id: FACEBOOK_POST });
+          if (channels.loseNextPost) {
+            channels.loseNextPost = false;
+            return request.socket.destroy();
+          }
+          return answer({ success: true });
+        }
+        if (url.pathname === `/${FACEBOOK_POST}`)
+          return answer({
+            status: channels.facebookProblem
+              ? {
+                  video_status: "processing",
+                  processing_phase: {
+                    status: "not_started",
+                    error: { message: channels.facebookProblem },
+                  },
+                }
+              : {
+                  video_status: "ready",
+                  publishing_phase: { status: "completed", publish_status: "published" },
+                },
+          });
+        if (url.pathname === `/${FACEBOOK_POST}/video_insights`)
+          return answer({
+            data: [
+              {
+                name: "fb_reels_total_plays",
+                values: [{ value: channels.views[FACEBOOK_POST] ?? 0 }],
+              },
+            ],
+          });
+        return answer({ id: "page-1", name: "Atlas Lamps" });
+      }
       if (url.pathname === "/shop-upload") return response.writeHead(204).end();
       if (url.pathname === "/lamp.png")
         return response.writeHead(200, { "content-type": "image/png" }).end(Buffer.from("lamp"));
@@ -409,15 +461,20 @@ export const startStudioAccounts = async (port = 0): Promise<StudioAccounts> => 
               : { errors: [{ extensions: { code: "ACCESS_DENIED" } }] },
           );
         if (query.startsWith("query LiveTheme"))
-          return answer({ data: { themes: { nodes: shop.themes.filter((t) => t.role === "MAIN") } } });
+          return answer({
+            data: { themes: { nodes: shop.themes.filter((t) => t.role === "MAIN") } },
+          });
         if (query.startsWith("query OneTheme")) {
           const theme = shop.themes.find((t) => t.id === variables.id);
           return answer({
-            data: { theme: theme ? { ...theme, processing: false, processingFailed: false } : null },
+            data: {
+              theme: theme ? { ...theme, processing: false, processingFailed: false } : null,
+            },
           });
         }
         if (query.startsWith("mutation CopyTheme")) {
-          if (shop.themesRefused) return answer({ errors: [{ extensions: { code: "ACCESS_DENIED" } }] });
+          if (shop.themesRefused)
+            return answer({ errors: [{ extensions: { code: "ACCESS_DENIED" } }] });
           const newTheme = {
             id: `gid://shopify/OnlineStoreTheme/${shop.themes.length + 1}`,
             name: variables.name,
@@ -440,7 +497,9 @@ export const startStudioAccounts = async (port = 0): Promise<StudioAccounts> => 
           return answer({ data: { themePublish: { theme, userErrors: [] } } });
         }
         if (query.startsWith("mutation DesignProduct"))
-          return answer({ data: { productUpdate: { product: { id: PRODUCT_ID }, userErrors: [] } } });
+          return answer({
+            data: { productUpdate: { product: { id: PRODUCT_ID }, userErrors: [] } },
+          });
         if (query.startsWith("query SalesChannels"))
           return answer({
             data: {
@@ -521,9 +580,16 @@ export const startStudioAccounts = async (port = 0): Promise<StudioAccounts> => 
             {
               id: "page-1",
               name: "Atlas Lamps",
+              access_token: PAGE_TOKEN,
+              tasks: ["CREATE_CONTENT", "ANALYZE"],
               instagram_business_account: { id: "17841400000000001", username: "atlaslamps" },
             },
-            { id: "page-2", name: "Atlas Outlet" },
+            {
+              id: "page-2",
+              name: "Atlas Outlet",
+              access_token: "page-2-token",
+              tasks: ["ANALYZE"],
+            },
           ],
         });
       if (url.pathname === "/me/adaccounts")

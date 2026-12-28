@@ -6,7 +6,7 @@ const Id = TrimmedNonEmptyString;
 const Secret = TrimmedNonEmptyString.check(Schema.isMaxLength(4000));
 
 /** The channels Fieldwork can post to and read views from by itself. */
-export const StudioPostingChannel = Schema.Literals(["instagram", "tiktok", "youtube"]);
+export const StudioPostingChannel = Schema.Literals(["instagram", "facebook", "tiktok", "youtube"]);
 export type StudioPostingChannel = typeof StudioPostingChannel.Type;
 
 /** A profile a company posts from. Its sign-in stays in the secret store and never travels here. */
@@ -75,8 +75,9 @@ export const StudioChannelCommand = [
   Schema.Struct({
     type: Schema.Literal("channel.token"),
     clientId: Id,
-    channel: Schema.Literal("instagram"),
-    token: Secret,
+    channel: Schema.Literals(["instagram", "facebook"]),
+    /** Left out to use the token this company's Instagram profile is connected with. */
+    token: Schema.optionalKey(Secret),
     /** Which profile to use when the token reaches several. */
     accountId: Schema.optionalKey(Id),
   }),

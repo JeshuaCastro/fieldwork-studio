@@ -22,7 +22,12 @@ import {
   type FirstRunGateState,
 } from "../../onboarding/firstRun.logic";
 import { environmentProjects } from "../../state/projects";
-import { primaryServerConfigAtom, primaryServerWelcomeAtom } from "../../state/server";
+import { useEnvironmentQuery } from "../../state/query";
+import {
+  primaryServerConfigAtom,
+  primaryServerWelcomeAtom,
+  serverEnvironment,
+} from "../../state/server";
 import { allEnvironmentShellsBootstrappedAtom, environmentShell } from "../../state/shell";
 import { environmentThreadShells } from "../../state/threads";
 import { Button } from "../ui/button";
@@ -165,6 +170,17 @@ export function FirstRunGate({
       threads: soleThread === null ? [] : [soleThread],
     });
 
+  const studio = useEnvironmentQuery(
+    !settled && primaryShellLive && workspaceFresh && primaryEnvironmentId !== null
+      ? serverEnvironment.studioOverview({ environmentId: primaryEnvironmentId, input: {} })
+      : null,
+  );
+  const studioInUse = studio.data
+    ? studio.data.clients.some((client) => !client.demo) || studio.data.campaigns.length > 0
+    : studio.error !== null
+      ? false
+      : null;
+
   const { decision: nextDecision, persistCompletion } = hostedStatic
     ? resolveHostedFirstRunDecision(hydrated)
     : resolveFirstRunDecision({
@@ -181,6 +197,7 @@ export function FirstRunGate({
         catalogReady: environmentCatalogReady,
         serverConfigAvailable: serverConfig !== null,
         workspaceFresh,
+        studioInUse,
         projectCount: projects.length,
         threadCount,
       });
@@ -196,10 +213,10 @@ export function FirstRunGate({
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- persists onboarding completion to settings once the gate settles on skipping the wizard
   useEffect(() => {
     if (!hydrated) return;
-    if ((persistCompletion || decision === "wizard") && onboardingCompletedAt === null) {
+    if (persistCompletion && onboardingCompletedAt === null) {
       void completeOnboarding().catch(() => undefined);
     }
-  }, [decision, hydrated, onboardingCompletedAt, persistCompletion]);
+  }, [hydrated, onboardingCompletedAt, persistCompletion]);
 
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- timer gives up on a pending first-run decision after the timeout
   useEffect(() => {
@@ -213,7 +230,8 @@ export function FirstRunGate({
 
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- route the initial index before a chat draft is allocated
   useEffect(() => {
-    if (launch && index && decision !== "pending") void navigate({ to: "/home", replace: true });
+    if (launch && index && decision !== "pending")
+      void navigate({ to: decision === "wizard" ? "/welcome" : "/home", replace: true });
   }, [decision, navigate, launch, index]);
 
   if (settingsReadFailed) {

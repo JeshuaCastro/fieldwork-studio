@@ -10,7 +10,7 @@ import { CopyIcon, ExternalLinkIcon, FileUpIcon } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { useCopyToClipboard } from "../../hooks/useCopyToClipboard";
 import { ensureLocalApi } from "../../localApi";
-import { useEnvironmentQuery } from "../../state/query";
+import { useEnvironmentQuery, useEnvironmentQueryData } from "../../state/query";
 import { serverEnvironment } from "../../state/server";
 import { Button } from "../ui/button";
 import { Input } from "../ui/input";
@@ -82,6 +82,19 @@ function AppSteps({ channel }: { channel: StudioPostingChannel }) {
       ],
       note: gt`Add ads_read as well and the same token can read your Meta ad results.`,
     },
+    facebook: {
+      url: "https://business.facebook.com/latest/settings/system_users",
+      name: "Meta Business settings",
+      steps: [
+        gt`Add a system user and let it create content on your Page.`,
+        gt`Make a token for it with these permissions.`,
+      ],
+      lines: [
+        "",
+        "pages_show_list,pages_read_engagement,pages_manage_posts,pages_manage_engagement,read_insights",
+      ],
+      note: gt`Videos go out as reels of 3 to 90 seconds.`,
+    },
   }[channel];
   return (
     <div className="grid gap-2">
@@ -131,7 +144,10 @@ export function ChannelConnect({
 }) {
   const gt = useGT();
   const name = useChannels().find((item) => item.id === channel)?.name ?? "";
-  const token = channel === "instagram";
+  const token = channel === "instagram" || channel === "facebook";
+  const instagram = useEnvironmentQueryData(
+    channel === "facebook" ? serverEnvironment.studioOverview({ environmentId, input: {} }) : null,
+  )?.channels?.find((item) => item.clientId === clientId && item.channel === "instagram");
   const apps = useEnvironmentQuery(
     token
       ? null
@@ -172,7 +188,7 @@ export function ChannelConnect({
     }
   };
   const signIn = async () => {
-    if (channel === "instagram") return;
+    if (channel === "instagram" || channel === "facebook") return;
     const current = ++attempt.current;
     const started = await run({
       type: "channel.authorize",
@@ -195,12 +211,12 @@ export function ChannelConnect({
     if (current === attempt.current) wait(null);
   };
   const connectToken = async (accountId?: string) => {
-    if (channel !== "instagram") return;
+    if (channel !== "instagram" && channel !== "facebook") return;
     const result = await run({
       type: "channel.token",
       clientId,
       channel,
-      token: secret.trim(),
+      ...(secret.trim() ? { token: secret.trim() } : {}),
       ...(accountId ? { accountId } : {}),
     });
     if (result?.id) return close(result.id);
@@ -270,13 +286,25 @@ export function ChannelConnect({
         </>
       ) : token ? (
         <>
+          {instagram ? (
+            <div className="flex flex-wrap items-center gap-2 rounded-lg bg-muted/60 py-2 ps-3 pe-2">
+              <span className="min-w-0 flex-1">{gt`${{ name: instagram.name }} is already connected with a Meta token.`}</span>
+              <Button
+                type="button"
+                size="sm"
+                variant="send"
+                disabled={busy || !!secret.trim()}
+                onClick={() => void submit()}
+              >{gt`Use it for Facebook`}</Button>
+            </div>
+          ) : null}
           <AppSteps channel={channel} />
           <Input
             type="password"
             autoComplete="new-password"
             required
             aria-label={gt`Access token`}
-            placeholder={gt`Access token`}
+            placeholder={instagram ? gt`Or paste another access token` : gt`Access token`}
             value={secret}
             onChange={(event) => {
               setSecret(event.target.value);

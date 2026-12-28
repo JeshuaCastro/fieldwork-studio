@@ -17,7 +17,15 @@ import { vendorCliInstallCommand } from "@t3tools/shared/vendorCliInstall";
 import type { Atom } from "effect/reactivity";
 import { type M, msg, T, useGT, useMessages } from "gt-react";
 import { CheckIcon, CopyIcon } from "lucide-react";
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import {
+  createContext,
+  use,
+  useEffect,
+  useRef,
+  useState,
+  type ComponentProps,
+  type ReactNode,
+} from "react";
 
 import { isWebUrl } from "../../browser/webUrl";
 import { useCopyToClipboard } from "../../hooks/useCopyToClipboard";
@@ -31,6 +39,7 @@ import {
   isInstallRunning,
   NO_SETUP_MARKS,
   ownInstallState,
+  setupProgress,
   welcomeSetupStep,
   type AgentSetupMarks,
   type AgentSetupStep,
@@ -48,6 +57,7 @@ import { ProviderAuthCredentialsForm } from "../settings/ProviderAuthenticationS
 import { readProviderAuthCallbackMode } from "../settings/providerSignInRouting";
 import { Button, InlineButton } from "../ui/button";
 import { Input } from "../ui/input";
+import { ConnectionProgress } from "./OnboardingStage";
 
 type ComputerSettings = Pick<ServerSettings, "providerInstances" | "projectSettingsOverrides">;
 type Platform = "darwin" | "linux" | "windows" | "unknown";
@@ -74,6 +84,9 @@ async function stopUnlessHeld(
   }
   stop();
 }
+
+/** True inside the introduction, which shows one step at a time instead of a numbered list. */
+const StageContext = createContext(false);
 
 // Rows share one icon column, so names, checkboxes, and steps line up down the page.
 export function RowIcon({ children }: { readonly children: ReactNode }) {
@@ -683,6 +696,45 @@ function OpenAgentSetup({
     canAuthenticate: provider.setup?.canAuthenticate === true,
   });
   const shown = Math.min(current, steps.length - 1);
+  const stage = use(StageContext);
+  const bodyOf = (index: number) => {
+    const step = steps[index];
+    if (step === undefined) return null;
+    return (
+      <StepBody
+        key={step.kind}
+        step={step}
+        status={index < current ? "done" : index === current ? "current" : "todo"}
+        environmentId={environmentId}
+        provider={provider}
+        install={install}
+        auth={auth}
+        authError={authError}
+        onRetryAuth={onRetryAuth}
+        marks={marks}
+        onMark={(mark) => setMarks((currentMarks) => ({ ...currentMarks, [mark]: true }))}
+        canSetUp={canSetUp}
+        terminalAvailable={terminalAvailable}
+        platform={platform}
+        setup={setup}
+        onOpenTerminal={onOpenTerminal}
+      />
+    );
+  };
+  if (stage) {
+    return (
+      <ConnectionProgress progress={setupProgress(steps[shown], install, auth, marks)}>
+        {bodyOf(shown)}
+        {/* The page opened or the code copied one step ago is still needed for this one. */}
+        {shown > 1 ? <div className="mt-5">{bodyOf(shown - 1)}</div> : null}
+        <div className="mt-6 text-sm">
+          <InlineButton tone="muted" onClick={() => setup.cancel(instanceId)}>
+            <T>Cancel</T>
+          </InlineButton>
+        </div>
+      </ConnectionProgress>
+    );
+  }
   return (
     <div>
       <AgentRowLayout
@@ -725,23 +777,7 @@ function OpenAgentSetup({
             number={index + 1}
             status={index < current ? "done" : index === current ? "current" : "todo"}
           >
-            <StepBody
-              step={step}
-              status={index < current ? "done" : index === current ? "current" : "todo"}
-              environmentId={environmentId}
-              provider={provider}
-              install={install}
-              auth={auth}
-              authError={authError}
-              onRetryAuth={onRetryAuth}
-              marks={marks}
-              onMark={(mark) => setMarks((currentMarks) => ({ ...currentMarks, [mark]: true }))}
-              canSetUp={canSetUp}
-              terminalAvailable={terminalAvailable}
-              platform={platform}
-              setup={setup}
-              onOpenTerminal={onOpenTerminal}
-            />
+            {bodyOf(index)}
           </StepItem>
         ))}
       </ol>
@@ -783,6 +819,13 @@ function StepItem({
 }
 
 function StepTitle({ children, done }: { readonly children: ReactNode; readonly done: boolean }) {
+  if (use(StageContext)) {
+    return done ? (
+      <p className="text-sm text-muted-foreground">{children}</p>
+    ) : (
+      <h1 className="text-2xl font-semibold tracking-tight text-balance">{children}</h1>
+    );
+  }
   return (
     <p className={cn("leading-5 text-foreground", done ? "font-normal" : "font-medium")}>
       {children}
@@ -791,11 +834,40 @@ function StepTitle({ children, done }: { readonly children: ReactNode; readonly 
 }
 
 function StepText({ children }: { readonly children: ReactNode }) {
-  return <p className="mt-0.5 text-muted-foreground">{children}</p>;
+  return (
+    <p
+      className={cn(
+        "text-muted-foreground",
+        use(StageContext) ? "mt-2 text-base text-balance" : "mt-0.5",
+      )}
+    >
+      {children}
+    </p>
+  );
 }
 
 function StepActions({ children }: { readonly children: ReactNode }) {
-  return <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-2">{children}</div>;
+  return (
+    <div
+      className={cn(
+        "flex flex-wrap items-center gap-x-3 gap-y-2",
+        use(StageContext)
+          ? "mt-7 flex-col items-start gap-y-4 *:data-[slot=button]:min-w-60"
+          : "mt-2",
+      )}
+    >
+      {children}
+    </div>
+  );
+}
+
+/** A step's own action: compact in the list, a large pill on the introduction's stage. */
+function StepButton(props: Omit<ComponentProps<typeof Button>, "size" | "variant">) {
+  return use(StageContext) ? (
+    <Button {...props} size="xl" variant="glass" />
+  ) : (
+    <Button {...props} size="xs" />
+  );
 }
 
 function StepBody({
@@ -941,9 +1013,9 @@ function StepBody({
               <T>This server cannot install it for you. Install it in a terminal here.</T>
             </StepText>
             <StepActions>
-              <Button size="xs" disabled={!terminalAvailable} onClick={onOpenTerminal}>
+              <StepButton disabled={!terminalAvailable} onClick={onOpenTerminal}>
                 <T>Open terminal</T>
-              </Button>
+              </StepButton>
             </StepActions>
           </>
         );
@@ -984,9 +1056,9 @@ function StepBody({
           )}
           <StepActions>
             {!running && !setup.preparing.has(instanceId) ? (
-              <Button size="xs" disabled={!canSetUp} onClick={() => setup.retryInstall(instanceId)}>
+              <StepButton disabled={!canSetUp} onClick={() => setup.retryInstall(instanceId)}>
                 {failed ? gt`Retry` : gt({ context: "verb, installs an agent CLI" })`Install`}
-              </Button>
+              </StepButton>
             ) : null}
             {command !== null ? (
               <InlineButton tone="muted" onClick={() => setShowCommand((shownNow) => !shownNow)}>
@@ -1012,9 +1084,9 @@ function StepBody({
             <T>Sign in from a terminal here. This page updates when you are done.</T>
           </StepText>
           <StepActions>
-            <Button size="xs" disabled={!terminalAvailable} onClick={onOpenTerminal}>
+            <StepButton disabled={!terminalAvailable} onClick={onOpenTerminal}>
               <T>Open terminal</T>
-            </Button>
+            </StepButton>
           </StepActions>
         </>
       );
@@ -1035,9 +1107,7 @@ function StepBody({
               {authError}
             </p>
             <StepActions>
-              <Button size="xs" onClick={onRetryAuth}>
-                {gt`Retry`}
-              </Button>
+              <StepButton onClick={onRetryAuth}>{gt`Retry`}</StepButton>
               {otherWays}
             </StepActions>
           </>
@@ -1062,9 +1132,9 @@ function StepBody({
           )}
           <StepActions>
             {canRestart ? (
-              <Button size="xs" disabled={disabled} onClick={() => setup.restartSignIn(provider)}>
+              <StepButton disabled={disabled} onClick={() => setup.restartSignIn(provider)}>
                 <T>Start again</T>
-              </Button>
+              </StepButton>
             ) : null}
             {otherWays}
           </StepActions>
@@ -1112,9 +1182,9 @@ function StepBody({
                 <T>Open again</T>
               </InlineButton>
             ) : (
-              <Button size="xs" disabled={disabled} onClick={() => openPage(step.url)}>
+              <StepButton disabled={disabled} onClick={() => openPage(step.url)}>
                 {gt`Open ${{ host }}`}
-              </Button>
+              </StepButton>
             )}
             {copyLink}
             {otherWays}
@@ -1214,9 +1284,9 @@ function StepBody({
                 <T>Open again</T>
               </InlineButton>
             ) : (
-              <Button size="xs" disabled={disabled} onClick={() => openPage(step.url)}>
+              <StepButton disabled={disabled} onClick={() => openPage(step.url)}>
                 {gt`Open ${{ host }}`}
-              </Button>
+              </StepButton>
             )}
             {copyLink}
             {otherWays}
@@ -1299,8 +1369,7 @@ function CopyCodeStep({
       </code>
       {error}
       <StepActions>
-        <Button
-          size="xs"
+        <StepButton
           onClick={() => {
             copyToClipboard(code, undefined);
             onCopied();
@@ -1308,7 +1377,7 @@ function CopyCodeStep({
         >
           {isCopied ? <CheckIcon /> : <CopyIcon />}
           <T>Copy code</T>
-        </Button>
+        </StepButton>
         {otherWays}
       </StepActions>
     </>
@@ -1329,7 +1398,7 @@ function CodeForm({
   const [code, setCode] = useState("");
   return (
     <form
-      className="mt-2 flex max-w-md gap-2"
+      className={cn("flex max-w-md gap-2", use(StageContext) ? "mx-auto mt-6" : "mt-2")}
       onSubmit={(event) => {
         event.preventDefault();
         const value = code.trim();
@@ -1390,7 +1459,12 @@ function OtherWaysToSignIn({
     );
   }
   return (
-    <span className="flex basis-full flex-wrap items-center gap-2">
+    <span
+      className={cn(
+        "flex basis-full flex-wrap items-center gap-2",
+        use(StageContext) && "justify-center",
+      )}
+    >
       {others.map((method) => (
         <Button
           key={method.id}
@@ -1411,5 +1485,19 @@ function OtherWaysToSignIn({
         </Button>
       ) : null}
     </span>
+  );
+}
+
+/** The introduction's version of an open agent: the same setup, one step at a time. */
+export function AgentSetupStage(
+  props: Omit<
+    ComponentProps<typeof SetupAgentRow>,
+    "open" | "waiting" | "primary" | "settingsLink"
+  >,
+) {
+  return (
+    <StageContext value>
+      <SetupAgentRow {...props} open waiting={false} primary={false} settingsLink={() => null} />
+    </StageContext>
   );
 }

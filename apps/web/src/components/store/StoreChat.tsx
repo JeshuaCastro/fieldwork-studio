@@ -125,7 +125,7 @@ export function StoreChat({
   const configure = () =>
     setup.canStart
       ? void navigate({ to: "/settings/providers", search: { environmentId } })
-      : void navigate({ to: "/welcome" });
+      : void navigate({ to: "/welcome", hash: `agents:${environmentId}` });
   const submit = () =>
     void guard(async () => {
       if (!ready || !model) return configure();

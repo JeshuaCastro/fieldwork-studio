@@ -2,6 +2,9 @@ import { useGT } from "gt-react";
 import { ArrowRightIcon, CheckIcon, ScissorsIcon, XIcon } from "lucide-react";
 import { AuthOrchestrationOperateScope } from "@t3tools/contracts";
 import { useEnvironmentScope } from "../../state/session";
+import { useIntroStep } from "../../onboarding/introState";
+import { useWelcomeAgents } from "../../onboarding/useWelcomeAgents";
+import { useNavigate } from "@tanstack/react-router";
 import { CatalogAction } from "../store/CatalogAction";
 import { useOpenProject } from "./openStudio";
 import * as Schema from "effect/Schema";
@@ -36,6 +39,9 @@ export function TodaySetup({
   const gt = useGT();
   const { environmentId, company, data } = projects;
   const connect = useConnect(environmentId);
+  const navigate = useNavigate();
+  const [introStep] = useIntroStep(environmentId);
+  const { readyCount } = useWelcomeAgents(environmentId);
   const openStore = useOpenStore();
   const canEdit = useEnvironmentScope(environmentId, AuthOrchestrationOperateScope);
   const open = useOpenProject(environmentId);
@@ -60,6 +66,14 @@ export function TodaySetup({
   );
   const shop = data?.shops?.[0];
   const steps = [
+    {
+      id: "agent",
+      done: readyCount > 0,
+      title: gt`Connect an agent`,
+      detail: gt`Use your Claude or ChatGPT plan to plan shots and work on your boards.`,
+      action: gt`Choose an agent`,
+      act: () => void navigate({ to: "/welcome", search: { step: "agents" } }),
+    },
     {
       id: "store",
       done: !!shop,
@@ -98,7 +112,7 @@ export function TodaySetup({
       id: "post",
       done: !!data?.channels?.length,
       title: gt`Connect where you post`,
-      detail: gt`Post to TikTok, Instagram and YouTube from here, and count the views.`,
+      detail: gt`Post to TikTok, Instagram, Facebook and YouTube from here, and count the views.`,
       action: gt`Choose a profile`,
       act: () => connect("post"),
     },
@@ -113,7 +127,14 @@ export function TodaySetup({
     >
       <div className="flex items-center gap-3 ps-3">
         <h2 className="text-lg font-semibold tracking-tight">{gt`Start a project`}</h2>
-        <span className="ms-auto">
+        <span className="ms-auto flex items-center gap-1">
+          {introStep ? (
+            <Button
+              size="sm"
+              variant="ghost-muted"
+              onClick={() => void navigate({ to: "/welcome" })}
+            >{gt`Resume introduction`}</Button>
+          ) : null}
           <IconAction label={gt`Hide these steps`} onClick={hide}>
             <XIcon />
           </IconAction>

@@ -9,16 +9,11 @@ import type {
   ServerConfig,
   ServerProvider,
 } from "@t3tools/contracts";
-import { vendorCliInstallCommand } from "@t3tools/shared/vendorCliInstall";
 import { scopeProjectRef, scopeThreadRef } from "@t3tools/client-runtime/environment";
 import { resolveProviderInstanceDisplayName as agentName } from "@t3tools/client-runtime/state/provider-instance-display";
-import {
-  isAtomCommandInterrupted,
-  squashAtomCommandFailure,
-} from "@t3tools/client-runtime/state/runtime";
+import { isAtomCommandInterrupted } from "@t3tools/client-runtime/state/runtime";
 import {
   AgentSessionSource,
-  AuthProvidersManageScope,
   AuthTerminalOperateScope,
   CommandId,
   AuthOrchestrationOperateScope,
@@ -28,9 +23,7 @@ import {
   withProviderUsageAccess,
 } from "@t3tools/contracts";
 import { Link, useBlocker } from "@tanstack/react-router";
-import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
-import { Atom } from "effect/reactivity";
 import {
   ChevronDownIcon,
   ChevronRightIcon,
@@ -57,19 +50,9 @@ import {
   type OnboardingProjectGroup,
   splitOnboardingProjectPath,
 } from "../../onboarding/projectImport.logic";
-import { resolveOnboardingProviderLoginCommand } from "../../onboarding/providerReadiness.logic";
-import {
-  groupWelcomeAgents,
-  isBrokenVersion,
-  isFirstClassAgentDriver,
-  turnedOnInstance,
-  welcomeAgentState,
-} from "../../onboarding/welcomePage.logic";
-import {
-  openSetupAgent,
-  setUpInstance,
-  welcomeSetupStep,
-} from "../../onboarding/welcomeSetup.logic";
+import { useWelcomeAgents } from "../../onboarding/useWelcomeAgents";
+import { isBrokenVersion, welcomeAgentState } from "../../onboarding/welcomePage.logic";
+import { openSetupAgent, welcomeSetupStep } from "../../onboarding/welcomeSetup.logic";
 import {
   StoredWelcomeImportSelection,
   type WelcomeImportSelection,
@@ -79,11 +62,9 @@ import { newProjectId, randomUUID } from "../../lib/utils";
 import { agentSessionImport } from "../../state/agentSessions";
 import { readProjects, useProjects, waitForProject } from "../../state/entities";
 import { useEnvironmentIdentities, usePrimaryEnvironmentId } from "../../state/environments";
-import { managedInstanceLocks, useManagedPolicy } from "../../state/managedPolicy";
-import { appAtomRegistry } from "../../rpc/atomRegistry";
 import { useProjectScans } from "../../onboarding/useProjectScans";
 import { projectEnvironment } from "../../state/projects";
-import { environmentProvidersIgnoringCheckedAtAtom, serverEnvironment } from "../../state/server";
+import { environmentProvidersIgnoringCheckedAtAtom } from "../../state/server";
 import {
   readEnvironmentScope,
   useEnvironmentScope,
@@ -97,13 +78,8 @@ import { AddProviderInstanceDialog } from "../settings/AddProviderInstanceDialog
 import { useDesktopCliCommand } from "../settings/CliCommandSettingsRow";
 import { TerminalViewport } from "../ThreadTerminalDrawer";
 import { ProviderInstanceIcon } from "../chat/ProviderInstanceIcon";
-import {
-  AgentRowLayout,
-  ReadyMark,
-  RowIcon,
-  SetupAgentRow,
-  useWelcomeSetup,
-} from "./WelcomeAgentSetup";
+import { AgentRowLayout, ReadyMark, RowIcon, SetupAgentRow } from "./WelcomeAgentSetup";
+import { terminalCommandFor, useAgentSetup } from "./useAgentSetup";
 import { ACPRegistryIcon } from "../Icons";
 import { Button, InlineButton } from "../ui/button";
 import { Checkbox } from "../ui/checkbox";
@@ -450,58 +426,6 @@ interface AgentTerminalSession {
   readonly keybindings: ServerConfig["keybindings"];
 }
 
-/**
- * What the setup terminal types for an agent: the vendor's install script, or the CLI's sign-in
- * once installed. Null when the agent has no such command.
- */
-type WelcomeServerConfig = Pick<ServerConfig, "environment" | "managedPolicy" | "settings">;
-
-const welcomeServerConfigAtom = Atom.family((environmentId: EnvironmentId) =>
-  Atom.make((get): WelcomeServerConfig | null => {
-    const config = get(serverEnvironment.configValueAtom(environmentId));
-    if (config === null) return null;
-    const previous = Option.getOrNull(get.self<WelcomeServerConfig | null>());
-    if (
-      previous !== null &&
-      previous.environment === config.environment &&
-      previous.managedPolicy === config.managedPolicy &&
-      previous.settings === config.settings
-    ) {
-      return previous;
-    }
-    return {
-      environment: config.environment,
-      settings: config.settings,
-      ...(config.managedPolicy !== undefined ? { managedPolicy: config.managedPolicy } : {}),
-    };
-  }).pipe(Atom.withLabel(`web-welcome-server-config:${environmentId}`)),
-);
-
-function terminalCommandFor(provider: ServerProvider, serverConfig: WelcomeServerConfig | null) {
-  if (serverConfig === null) return null;
-  const os = serverConfig.environment.platform.os;
-  if (provider.installed) {
-    return resolveOnboardingProviderLoginCommand(provider, serverConfig.settings, os);
-  }
-  return isFirstClassAgentDriver(provider.driver)
-    ? vendorCliInstallCommand(provider.driver, os)
-    : null;
-}
-
-// Shared by the page (to enable Start) and the agents section, so both agree on what is ready.
-function useWelcomeAgents(environmentId: EnvironmentId) {
-  const providers = useAtomValue(environmentProvidersIgnoringCheckedAtAtom(environmentId));
-  const serverConfig = useAtomValue(welcomeServerConfigAtom(environmentId));
-  const managedPolicy = serverConfig?.managedPolicy;
-  return {
-    providers,
-    serverConfig,
-    ...groupWelcomeAgents(providers, serverConfig?.settings, agentName, (provider) =>
-      isManagedDriverAllowed(managedPolicy, provider.driver),
-    ),
-  };
-}
-
 const isImportSource = Schema.is(AgentSessionSource);
 
 const ACP_REGISTRY_DRIVER_KIND = ProviderDriverKind.make("acpRegistry");
@@ -521,25 +445,33 @@ function AgentsSection({
   // The project scan only reads agents that are on, so turning one on can find more history.
   readonly onImportSourceEnabled: () => void;
 }) {
-  const { serverConfig, checking, readyCount, firstClass, found, available } =
-    useWelcomeAgents(environmentId);
   const gt = useGT();
-  const m = useMessages();
-  const managedPolicy = useManagedPolicy(environmentId);
-  const refreshProviders = useAtomCommand(serverEnvironment.refreshProviders, {
-    reportFailure: false,
+  const {
+    serverConfig,
+    checking,
+    readyCount,
+    firstClass,
+    found,
+    available,
+    settings,
+    setup,
+    stepOf,
+    turnOn,
+    readConfig,
+    refreshProviders,
+    canSetUp,
+    canManageProviders,
+  } = useAgentSetup({
+    environmentId,
+    onTurnedOn: (driver) => {
+      if (isImportSource(driver)) onImportSourceEnabled();
+    },
+    onCancel: (instanceId) => closeTerminalFor(instanceId),
   });
-  const persistProviderInstance = usePersistEnvironmentProviderInstanceMutation(environmentId);
   const canOperateTerminal = useEnvironmentScope(environmentId, AuthTerminalOperateScope);
-  const canManageProviders = useEnvironmentScope(environmentId, AuthProvidersManageScope);
   const [terminalSession, setTerminalSession] = useState<AgentTerminalSession | null>(null);
   const [moreOpen, setMoreOpen] = useState<boolean | null>(null);
   const [addingProvider, setAddingProvider] = useState(false);
-
-  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- asks the environment to refresh its provider list when the environment changes
-  useEffect(() => {
-    void refreshProviders({ environmentId, input: {} });
-  }, [environmentId, refreshProviders]);
 
   // Opened once the finished checks find nothing, since adding an agent is then the task. A first
   // status can be wrong, so this waits for the checks, and a later check never closes it.
@@ -548,19 +480,7 @@ function AgentsSection({
   }
   const showMore = moreOpen ?? false;
   const acpAllowed = isManagedDriverAllowed(serverConfig?.managedPolicy, ACP_REGISTRY_DRIVER_KIND);
-  const settings = serverConfig?.settings;
   const stateOf = (provider: ServerProvider) => welcomeAgentState(provider, settings);
-  const setupModeLocked = (provider: ServerProvider) =>
-    managedInstanceLocks(managedPolicy, provider.driver, m)?.configKeys.has("setupMode") ?? false;
-  const stepOf = (provider: ServerProvider) => {
-    const step = welcomeSetupStep(provider, settings, setupModeLocked(provider));
-    // With no sign-in command to type, such as Antigravity on an older server, Settings signs in.
-    return step === "terminalSignIn" &&
-      serverConfig !== null &&
-      terminalCommandFor(provider, serverConfig) === null
-      ? "done"
-      : step;
-  };
   // Other rows keep their instance's mode; only a first-class row's Set up changes it.
   const terminalStepOf = (provider: ServerProvider) => {
     const step = welcomeSetupStep(provider, settings, true);
@@ -569,9 +489,6 @@ function AgentsSection({
       ? step
       : null;
   };
-  // Set up reads the computer's latest config, since it can run long after a render.
-  const readConfig = () => appAtomRegistry.get(serverEnvironment.configValueAtom(environmentId));
-
   const openTerminal = (provider: ServerProvider) => {
     const config = readConfig();
     const command = terminalCommandFor(provider, config);
@@ -592,36 +509,6 @@ function AgentsSection({
     });
   };
 
-  // Turn on only enables the agent; Set up also moves a ChatGPT account instance to the CLI.
-  const turnOn = async (provider: ServerProvider, setUp: boolean) => {
-    const config = readConfig();
-    if (config === null) return false;
-    const instance = config.settings.providerInstances[provider.instanceId] ?? {
-      driver: provider.driver,
-    };
-    const result = await persistProviderInstance({
-      operation: "upsert",
-      instanceId: provider.instanceId,
-      instance: setUp
-        ? setUpInstance(instance, setupModeLocked(provider))
-        : turnedOnInstance(instance),
-    });
-    if (result._tag === "Failure") {
-      if (!isAtomCommandInterrupted(result)) {
-        const cause = squashAtomCommandFailure(result);
-        toastManager.add({
-          type: "error",
-          title: gt`Could not turn on ${{ agent: agentName(provider) }}`,
-          ...(cause instanceof Error ? { description: cause.message } : {}),
-        });
-      }
-      return false;
-    }
-    void refreshProviders({ environmentId, input: { instanceId: provider.instanceId } });
-    if (isImportSource(provider.driver)) onImportSourceEnabled();
-    return true;
-  };
-
   // Closes the setup terminal only when it belongs to this agent.
   const closeTerminalFor = (instanceId: ProviderInstanceId) => {
     if (terminalSession?.providerInstanceId !== instanceId) return;
@@ -629,17 +516,6 @@ function AgentsSection({
     void refreshProviders({ environmentId, input: {} });
   };
 
-  const setup = useWelcomeSetup({
-    environmentId,
-    setupModeLocked,
-    turnOn: (provider) => turnOn(provider, true),
-    finished: (instanceId) =>
-      firstClass.some(
-        (provider) => provider.instanceId === instanceId && stepOf(provider) === "done",
-      ),
-    onCancel: closeTerminalFor,
-  });
-  const canSetUp = canManageProviders && serverConfig !== null;
   const toSetUp = firstClass.filter((provider) => stepOf(provider) !== "done");
   const needsWork = (instanceId: ProviderInstanceId) =>
     toSetUp.some((provider) => provider.instanceId === instanceId);

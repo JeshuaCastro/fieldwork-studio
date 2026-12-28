@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<component type="desktop-application">
+  <id>local.fieldwork.desktop</id>
+  <metadata_license>CC0-1.0</metadata_license>
+  <project_license>MIT</project_license>
+  <name>Fieldwork</name>
+  <summary>Plan, make and measure campaign videos</summary>
+  <developer id="local.fieldwork">
+    <name>Fieldwork</name>
+  </developer>
+  <description>
+    <p>
+      Fieldwork plans, makes and measures campaign videos with your own AI
+      accounts.
+    </p>
+    <p>
+      Fieldwork is an unofficial fork of T3 Code. T3 Tools Inc. does not make,
+      endorse or support it.
+    </p>
+  </description>
+  <launchable type="desktop-id">fieldwork.desktop</launchable>
+  <icon type="stock">fieldwork</icon>
+  <provides>
+    <binary>fieldwork</binary>
+  </provides>
+  <categories>
+    <category>AudioVideo</category>
+  </categories>
+  <url type="homepage">https://tryfieldwork.vercel.app</url>
+</component>

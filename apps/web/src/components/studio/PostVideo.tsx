@@ -2,6 +2,7 @@ import type {
   StudioAsset,
   StudioCampaignView,
   StudioChannel,
+  StudioChannelAccount,
   StudioPostSettings,
   StudioRelease,
   StudioVersion,
@@ -24,6 +25,7 @@ import { useEnvironmentQueryData } from "../../state/query";
 import { serverEnvironment } from "../../state/server";
 import { downloadMedia } from "../media/mediaContent";
 import { Button } from "../ui/button";
+import { Checkbox } from "../ui/checkbox";
 import { Input } from "../ui/input";
 import { Textarea } from "../ui/textarea";
 import { ToggleGroup, ToggleGroupItem } from "../ui/toggle-group";
@@ -144,6 +146,9 @@ const madeWithAi = (c: StudioCampaignView, version: StudioVersion) => {
   return false;
 };
 
+const sentKey = (version: StudioVersion, place?: StudioChannelAccount) =>
+  place ? `${version.id} ${place.id}` : version.id;
+
 /** Where, what it says and when. Pressing the button is the approval; the file is frozen with it. */
 export function PostForm({
   session,
@@ -207,6 +212,18 @@ export function PostForm({
   }));
   const allowed = useChannelOptions(environmentId, profile);
   const options = allowed.data?.channelOptions;
+  /** The same video can go to a company's Instagram and its Facebook Page at once. */
+  const pair = posting === "instagram" ? "facebook" : posting === "facebook" ? "instagram" : null;
+  const pairs = channelAccounts.filter(
+    (p) => p.clientId === brand.id && p.channel === pair && p.status === "connected",
+  );
+  const [alsoId, setAlso] = useState("");
+  const also = profile ? pairs.find((p) => p.id === alsoId) : undefined;
+  const alsoAllowed = useChannelOptions(environmentId, also);
+  const alsoOptions = alsoAllowed.data?.channelOptions;
+  const allSent = versions.every(
+    (item) => sent.has(item.id) && (!also || sent.has(sentKey(item, also))),
+  );
   const problemText = usePostProblemText();
   const problem =
     posting && profile
@@ -222,6 +239,18 @@ export function PostForm({
           )
           .find((found) => found !== null)
       : undefined;
+  const alsoProblem = also
+    ? versions
+        .map((item) =>
+          postProblem(also.channel, {
+            caption: copyFor(item).caption,
+            settings,
+            seconds: c.assets.find((a) => a.id === fileIdOf(item))?.durationSeconds ?? null,
+            maxSeconds: alsoOptions?.maxSeconds ?? null,
+          }),
+        )
+        .find((found) => found !== null)
+    : undefined;
   const check = useClientCheck(session);
   const checks = new Map(versions.map((item) => [item.id, check(item, copyFor(item))]));
   const client = [...checks.values()].find((x) => x.missing) ?? {
@@ -234,12 +263,15 @@ export function PostForm({
     try {
       const first = later && when ? new Date(when) : null;
       for (const [index, item] of versions.entries()) {
-        if (sent.has(item.id)) continue;
         // Whole days keep the hour of the day, also across a clock change.
         const at = first && new Date(first);
         at?.setHours(at.getHours() + index * (every % 24));
         at?.setDate(at.getDate() + index * Math.floor(every / 24));
-        if (!(await postOne(publisher, item, at?.toISOString() ?? null))) return;
+        // Each place is its own post, so one that fails leaves the other alone.
+        for (const place of publisher === "channel" && also ? [undefined, also] : [undefined]) {
+          if (sent.has(sentKey(item, place))) continue;
+          if (!(await postOne(publisher, item, at?.toISOString() ?? null, place))) return;
+        }
       }
       done(true);
     } finally {
@@ -250,17 +282,18 @@ export function PostForm({
     publisher: StudioRelease["publisher"],
     version: StudioVersion,
     scheduledAt: string | null,
+    place: StudioChannelAccount | undefined,
   ) => {
     const saved = await run({
       type: "release.save",
       campaignId: c.id,
       versionId: version.id,
       name: version.name,
-      accountId: posting && profile ? profile.accountId : account.trim(),
+      accountId: place?.accountId ?? (posting && profile ? profile.accountId : account.trim()),
       ...(publisher === "channel"
         ? { post: several ? { ...settings, title: version.name.slice(0, 100) } : settings }
         : {}),
-      channel,
+      channel: place?.channel ?? channel,
       caption: copyFor(version).caption,
       landingUrl: copyFor(version).landingUrl.trim(),
       scheduledAt,
@@ -268,11 +301,12 @@ export function PostForm({
         c.releases.find((r) => r.id === version.test?.controlReleaseId)?.offer ?? c.draft.offer,
       checkpointDays: 7,
       publisher,
-      controlReleaseId: version.test?.controlReleaseId ?? comparison?.id ?? null,
-      hypothesis: version.test?.hypothesis ?? (comparison ? hypothesis.trim() : ""),
+      // A comparison only means something on the channel it was chosen for.
+      controlReleaseId: place ? null : (version.test?.controlReleaseId ?? comparison?.id ?? null),
+      hypothesis: place ? "" : (version.test?.hypothesis ?? (comparison ? hypothesis.trim() : "")),
     });
     if (!saved?.id) return false;
-    setSent((previous) => new Set([...previous, version.id]));
+    setSent((previous) => new Set([...previous, sentKey(version, place)]));
     const ref = { campaignId: c.id, releaseId: saved.id };
     // The button said so: posting without the client is a choice, recorded with the post.
     const approval = {
@@ -488,6 +522,33 @@ export function PostForm({
       ) : posting === "youtube" && profile && linked ? (
         <p className="text-xs text-muted-foreground">{gt`The tracked link is added to the description.`}</p>
       ) : null}
+      {profile && pair && pairs.length ? (
+        <div className="grid gap-2 text-sm">
+          {pairs.map((p) => (
+            <label key={p.id} className="flex items-center gap-2 has-disabled:opacity-50">
+              <Checkbox
+                disabled={sending || sent.size > 0}
+                checked={also?.id === p.id}
+                onCheckedChange={(next) => setAlso(next ? p.id : "")}
+              />
+              <BrandLogo brand={pair} />
+              <span>{gt`Also post to ${{ channel: channels.find(({ id }) => id === pair)?.name ?? "" }}`}</span>
+              <span className="truncate text-muted-foreground" dir="auto">
+                {p.name}
+              </span>
+            </label>
+          ))}
+          {alsoProblem ? (
+            <p role="alert" className="text-xs text-destructive-foreground">
+              {problemText(alsoProblem)}
+            </p>
+          ) : alsoAllowed.error ? (
+            <p role="alert" className="text-xs text-destructive-foreground">
+              {alsoAllowed.error}
+            </p>
+          ) : null}
+        </div>
+      ) : null}
       {posting && profile ? (
         <PostChoices
           key={profile.id}
@@ -548,7 +609,7 @@ export function PostForm({
               disabled={
                 busy ||
                 sending ||
-                sent.size === versions.length ||
+                allSent ||
                 (paused && !account.trim()) ||
                 (!!comparison && !hypothesis.trim())
               }
@@ -564,10 +625,12 @@ export function PostForm({
             disabled={
               busy ||
               sending ||
-              sent.size === versions.length ||
+              allSent ||
               (!!comparison && !hypothesis.trim()) ||
               (publisher === "channel"
-                ? !options || problem !== undefined
+                ? !options ||
+                  problem !== undefined ||
+                  (also !== undefined && (!alsoOptions || alsoProblem !== undefined))
                 : reportOnly
                   ? !normalizeAdId(adAccount(channel, account))
                   : !account.trim())

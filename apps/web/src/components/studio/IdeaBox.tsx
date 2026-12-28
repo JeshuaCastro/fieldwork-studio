@@ -205,7 +205,10 @@ export function IdeaBox({
       />
     ) : null;
   const missingFrame = mode === "video" && model?.requiresStartFrame && files.length === 0;
-  const setup = () => (agent.setup.canStart ? configure() : void navigate({ to: "/welcome" }));
+  const setup = () =>
+    agent.setup.canStart
+      ? configure()
+      : void navigate({ to: "/welcome", hash: `agents:${environmentId}` });
   const configure = () => void navigate({ to: "/settings/providers", search: { environmentId } });
   const [submitting, setSubmitting] = useState(false);
   const dispatch = async (action: "draft" | "start" | "movie", movie?: File) => {

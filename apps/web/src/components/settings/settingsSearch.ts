@@ -1167,7 +1167,11 @@ const SETTINGS_SEARCH_ITEMS = [
     title: msg("Welcome page"),
     to: "/settings/about",
     primaryEnvironmentOnly: true,
-    searchTerms: [msg("onboarding setup first run getting started agents import projects")],
+    searchTerms: [
+      msg(
+        "onboarding setup first run getting started agents import projects replay introduction guide tour",
+      ),
+    ],
   },
   {
     id: "telemetry-export",

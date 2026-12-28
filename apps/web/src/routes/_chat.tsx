@@ -1,8 +1,6 @@
 import { Outlet, createFileRoute, redirect } from "@tanstack/react-router";
 
-import { lazy, Suspense } from "react";
-import { useConnectionsStore } from "../connectionsStore";
-import { useMidjourneyStore } from "../components/studio/midjourneyStore";
+import { AccountDialogs } from "../components/studio/AccountDialogs";
 import { ThreadRouteView } from "../components/ThreadRouteView";
 import { GlobalVoiceInputIndicator } from "../components/chat/GlobalVoiceInputIndicator";
 import { isAppModalPage } from "../components/sidebar/mainAppLocation";
@@ -12,14 +10,9 @@ import { retainThreadFindForRoute } from "../components/chat/threadFindStore";
 import { ThreadLinkPrompt } from "../components/promptLinks/ThreadLinkPrompt";
 import { useShownThreadRouteTarget } from "../hooks/useShownThreadRouteTarget";
 
-const ConnectionsDialog = lazy(() => import("../components/studio/ConnectionsDialog"));
-const MidjourneyDialog = lazy(() => import("../components/studio/MidjourneyDialog"));
-
 function ChatRouteLayout() {
   // Render both routes here so draft promotion keeps the same ChatView mounted.
   const { shownTarget, modalOpen } = useShownThreadRouteTarget();
-  const connecting = useConnectionsStore((state) => state.open !== null);
-  const drawing = useMidjourneyStore((state) => state.visit !== null);
   return (
     <>
       {shownTarget?.kind === "server" && !modalOpen ? (
@@ -33,16 +26,7 @@ function ChatRouteLayout() {
         <Outlet />
       )}
       {modalOpen ? <Outlet /> : null}
-      {connecting ? (
-        <Suspense fallback={null}>
-          <ConnectionsDialog />
-        </Suspense>
-      ) : null}
-      {drawing ? (
-        <Suspense fallback={null}>
-          <MidjourneyDialog />
-        </Suspense>
-      ) : null}
+      <AccountDialogs />
       <GlobalVoiceInputIndicator hidden={modalOpen} />
     </>
   );

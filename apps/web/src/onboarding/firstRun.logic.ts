@@ -44,6 +44,8 @@ interface FirstRunDecisionInput {
   readonly catalogReady: boolean;
   readonly serverConfigAvailable: boolean;
   readonly workspaceFresh: boolean;
+  /** Whether Studio already holds a company or project of the person's own; null while loading. */
+  readonly studioInUse: boolean | null;
   readonly projectCount: number;
   readonly threadCount: number;
 }
@@ -140,7 +142,12 @@ export function resolveFirstRunDecision(input: FirstRunDecisionInput): {
     return { decision: "pending", persistCompletion: false };
   }
 
-  return input.workspaceFresh
+  // Studio work lives outside chats, so a profile without a single chat can still be in use.
+  if (input.workspaceFresh && input.studioInUse === null) {
+    return { decision: "pending", persistCompletion: false };
+  }
+
+  return input.workspaceFresh && !input.studioInUse
     ? { decision: "wizard", persistCompletion: false }
     : { decision: "app", persistCompletion: input.workspaceAuthoritative };
 }

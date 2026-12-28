@@ -21,6 +21,7 @@ import { HttpClient } from "effect/http";
 import * as ServerSecretStore from "../auth/ServerSecretStore.ts";
 import type { ChannelAccess, ChannelApi, SignIn } from "./accounts/channelApi.ts";
 import { challengeOf, makeChannelSignIn } from "./accounts/channelSignIn.ts";
+import { facebook, facebookPages } from "./accounts/facebook.ts";
 import { instagram, instagramProfiles } from "./accounts/instagram.ts";
 import { TIKTOK_SCOPES, TIKTOK_SIGN_IN, tiktok, tiktokToken } from "./accounts/tiktok.ts";
 import { YOUTUBE_SCOPES, YOUTUBE_SIGN_IN, youtube, youtubeToken } from "./accounts/youtube.ts";
@@ -41,6 +42,8 @@ type OwnApp = "tiktok" | "youtube";
 export interface ChannelEndpoints {
   readonly meta: string;
   readonly instagramUploads: string;
+  readonly facebook: string;
+  readonly facebookUploads: string;
   readonly tiktok: string;
   readonly youtube: string;
   readonly google: string;
@@ -88,6 +91,7 @@ export const makeChannels = Effect.fn("Studio.makeChannels")(function* (
 
   const apis: Record<StudioPostingChannel, ChannelApi> = {
     instagram: instagram(endpoints.meta, endpoints.instagramUploads, fs),
+    facebook: facebook(endpoints.facebook, endpoints.facebookUploads, fs),
     tiktok: tiktok(endpoints.tiktok, fs),
     youtube: youtube(endpoints.youtube, fs),
   };
@@ -164,8 +168,10 @@ export const makeChannels = Effect.fn("Studio.makeChannels")(function* (
     if (!saved) return yield* again;
     if (saved.expires === null || saved.expires > (yield* nowMs) + 600_000)
       return { token: saved.token, accountId };
-    const app = channel === "instagram" ? null : yield* appOf(channel);
-    if (channel === "instagram" || !app || !saved.refresh) return yield* again;
+    // A Meta token is pasted in. There is nothing to renew it with.
+    if (channel === "instagram" || channel === "facebook") return yield* again;
+    const app = yield* appOf(channel);
+    if (!app || !saved.refresh) return yield* again;
     const renewed = yield* trade(channel, app, {
       grant_type: "refresh_token",
       refresh_token: saved.refresh,
@@ -285,21 +291,32 @@ export const makeChannels = Effect.fn("Studio.makeChannels")(function* (
           return yield* connected(clientId, channel, profile, (id) => keep(id, signed, null));
         }
         case "channel.token": {
-          const profiles = yield* instagramProfiles(endpoints.meta, cmd.token).pipe(
-            Effect.mapError(asStudioError),
-          );
+          const { channel, clientId } = cmd;
+          const token = cmd.token ?? (yield* instagramToken(clientId));
+          const profiles = yield* (
+            channel === "facebook"
+              ? facebookPages(endpoints.facebook, token)
+              : instagramProfiles(endpoints.meta, token).pipe(
+                  Effect.map((found) => found.map((item) => ({ ...item, token }))),
+                )
+          ).pipe(Effect.mapError(asStudioError));
           const [first] = profiles;
           if (!first)
             return yield* blocked(
-              "This token reaches no professional Instagram profile. Link the profile to a Facebook page and give the token access to both.",
+              channel === "facebook"
+                ? "This token can post to no Facebook Page. Give it a Page and the permission pages_manage_posts."
+                : "This token reaches no professional Instagram profile. Link the profile to a Facebook page and give the token access to both.",
             );
           const chosen =
             profiles.length === 1 ? first : profiles.find((p) => p.id === cmd.accountId);
           if (!chosen)
-            return { ...result("Choose a profile", null, null), channelChoices: profiles };
-          return yield* connected(cmd.clientId, "instagram", chosen, (id) =>
+            return {
+              ...result("Choose a profile", null, null),
+              channelChoices: profiles.map(({ id, name }) => ({ id, name })),
+            };
+          return yield* connected(clientId, channel, chosen, (id) =>
             writeSecret(secretName(id), Credential, {
-              token: cmd.token,
+              token: chosen.token,
               refresh: null,
               expires: null,
             }),
@@ -322,6 +339,14 @@ export const makeChannels = Effect.fn("Studio.makeChannels")(function* (
     },
     Effect.provideService(HttpClient.HttpClient, http),
   );
+
+  /** One Meta token can post to Instagram and to the Page it is linked to. */
+  const instagramToken = Effect.fn("Studio.instagramToken")(function* (clientId: string) {
+    const linked = (yield* accounts()).find(
+      (a) => a.clientId === clientId && a.channel === "instagram",
+    );
+    return yield* linked ? metaToken(clientId, linked.id) : blocked("Paste an access token.");
+  });
 
   /** One Meta token can post to Instagram and read its business's ads. */
   const metaToken = Effect.fn("Studio.metaToken")(function* (clientId: string, id: string) {
@@ -358,7 +383,7 @@ export const makeChannels = Effect.fn("Studio.makeChannels")(function* (
     const allowed = yield* withAccess(account, api.options).pipe(
       Effect.mapError((e) => (e._tag === "ProviderError" ? asStudioError(e) : e)),
     );
-    // Of the three, only YouTube turns a link in the words into one people can open.
+    // Only YouTube turns a link in the words into one people can open.
     const words =
       channel === "youtube" && frozen.trackedUrl && !frozen.caption.includes(frozen.trackedUrl)
         ? [frozen.caption.trim(), frozen.trackedUrl].filter(Boolean).join("\n\n")

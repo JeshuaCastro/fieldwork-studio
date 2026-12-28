@@ -1,10 +1,10 @@
 import type { StudioChannel, StudioPostingChannel, StudioPostSettings } from "@t3tools/contracts";
 
-const POSTING: ReadonlySet<string> = new Set(["instagram", "tiktok", "youtube"]);
+const POSTING: ReadonlySet<string> = new Set(["instagram", "facebook", "tiktok", "youtube"]);
 export const postsItself = (channel: StudioChannel): channel is StudioPostingChannel =>
   POSTING.has(channel);
 
-const CAPTION_LIMIT = { instagram: 2200, tiktok: 2200, youtube: 5000 } as const;
+const CAPTION_LIMIT = { instagram: 2200, facebook: 63206, tiktok: 2200, youtube: 5000 } as const;
 
 export type PostProblem =
   | "caption"
@@ -29,7 +29,7 @@ export function postProblem(
   const { settings, seconds, maxSeconds } = post;
   if (post.caption.length > CAPTION_LIMIT[channel]) return "caption";
   if (maxSeconds && seconds !== null && seconds > maxSeconds) return { tooLong: maxSeconds };
-  if (channel === "instagram") return null;
+  if (channel === "instagram" || channel === "facebook") return null;
   if (!settings.privacy || (post.privacy && !post.privacy.includes(settings.privacy)))
     return "privacy";
   if (channel === "youtube") {
@@ -50,10 +50,14 @@ export function postIdOf(channel: StudioChannel, text: string): string {
       ? /\/video\/(\d+)/u.exec(url.pathname)?.[1]
       : channel === "instagram" && host === "instagram.com"
         ? /\/(?:reels?|p|tv)\/([\w-]+)/u.exec(url.pathname)?.[1]
-        : channel === "youtube" && host === "youtu.be"
-          ? url.pathname.split("/")[1]
-          : channel === "youtube" && host === "youtube.com"
-            ? (url.searchParams.get("v") ?? /\/(?:shorts|live)\/([\w-]+)/u.exec(url.pathname)?.[1])
-            : undefined;
+        : channel === "facebook" && host === "facebook.com"
+          ? (url.searchParams.get("v") ??
+            /\/(?:reel|videos)\/(?:[^/]+\/)?(\d+)/u.exec(url.pathname)?.[1])
+          : channel === "youtube" && host === "youtu.be"
+            ? url.pathname.split("/")[1]
+            : channel === "youtube" && host === "youtube.com"
+              ? (url.searchParams.get("v") ??
+                /\/(?:shorts|live)\/([\w-]+)/u.exec(url.pathname)?.[1])
+              : undefined;
   return found || value;
 }

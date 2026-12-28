@@ -249,6 +249,26 @@ function signInSteps(auth: ProviderAuthState | null): ReadonlyArray<AgentSetupSt
   }
 }
 
+/** Installation and sign-in progress, from 0 to 1. */
+export function setupProgress(
+  step: AgentSetupStep | undefined,
+  install: ProviderInstallState | null,
+  auth: ProviderAuthState | null,
+  marks: AgentSetupMarks,
+) {
+  if (step === undefined) return 0;
+  if (step.kind === "install" || step.kind === "terminalInstall") {
+    if (install?.phase === "failed") return 0;
+    return install?.totalBytes
+      ? 0.12 + 0.28 * Math.min(1, install.downloadedBytes / install.totalBytes)
+      : 0.12;
+  }
+  if (step.kind === "signIn" && (step.status === "failed" || step.status === "stopped")) return 0;
+  if (auth?.phase === "verifying") return 0.8;
+  if (step.kind === "signIn" || step.kind === "terminalSignIn") return 0.4;
+  return marks.opened ? 0.6 : 0.5;
+}
+
 /** Adds agents to the Set up queue in the order given, keeping the ones already there first. */
 export const enqueueSetup = <Id>(queue: ReadonlyArray<Id>, ids: ReadonlyArray<Id>) => [
   ...queue,

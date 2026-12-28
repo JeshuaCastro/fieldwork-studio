@@ -12,6 +12,7 @@ import { findStudioMedia, studioPaths } from "./mediaFiles.ts";
 import { StudioActor } from "./actor.ts";
 import { isShopCommand, makeShops } from "./shops.ts";
 import type { SiteTheme } from "./theme/siteTheme.ts";
+import { FACEBOOK_API, FACEBOOK_UPLOADS } from "./accounts/facebook.ts";
 import { INSTAGRAM_UPLOADS } from "./accounts/instagram.ts";
 import { TIKTOK_API } from "./accounts/tiktok.ts";
 import { GOOGLE_TOKEN, YOUTUBE_API } from "./accounts/youtube.ts";
@@ -161,6 +162,8 @@ const make = Effect.gen(function* () {
   const channelEndpoints = {
     meta: sourceEndpoints.meta,
     instagramUploads: yield* endpoint("FIELDWORK_INSTAGRAM_UPLOAD_URL", INSTAGRAM_UPLOADS),
+    facebook: yield* endpoint("FIELDWORK_FACEBOOK_API_URL", FACEBOOK_API),
+    facebookUploads: yield* endpoint("FIELDWORK_FACEBOOK_UPLOAD_URL", FACEBOOK_UPLOADS),
     tiktok: yield* endpoint("FIELDWORK_TIKTOK_API_URL", TIKTOK_API),
     youtube: yield* endpoint("FIELDWORK_YOUTUBE_API_URL", YOUTUBE_API),
     google: yield* endpoint("FIELDWORK_GOOGLE_TOKEN_URL", GOOGLE_TOKEN),

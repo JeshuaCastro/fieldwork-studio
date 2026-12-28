@@ -8,6 +8,8 @@ it("takes a post's link or its id, and leaves anything else as typed", () => {
     "DAtl-as_1",
   );
   expect(postIdOf("youtube", "https://youtube.com/shorts/abc_123-XYZ")).toBe("abc_123-XYZ");
+  for (const path of ["reel/123456", "watch/?v=123456", "inrotation/videos/a-title/123456/"])
+    expect(postIdOf("facebook", "https://www.facebook.com/" + path)).toBe("123456");
   expect(postIdOf("youtube", "https://youtu.be/abc?t=2")).toBe("abc");
   expect(postIdOf("youtube", "https://www.youtube.com/watch?v=abc")).toBe("abc");
   expect(postIdOf("tiktok", "https://evil.example/video/1")).toBe("https://evil.example/video/1");

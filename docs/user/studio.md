@@ -322,14 +322,14 @@ Drive creates a new file in My Drive. Dropbox creates a file in the connected ro
 
 ### Open a project in another editor
 
-| Editor | Open or import |
-| --- | --- |
-| DaVinci Resolve | `sequence.otio` as a timeline. Import `captions.srt` for subtitles. |
-| Premiere Pro | `Premiere.xml` using Final Cut Pro 7 interchange, with `captions.srt` if present. |
-| Final Cut Pro | `Final Cut.fcpxml`. Check connected captions after import. |
-| Blender | Enable Blender when exporting, then open `Fieldwork.blend` and press Home to frame the strips. |
-| HyperFrames | Open the folder containing `index.html`. The ZIP uses the prepared clips and separate audio. |
-| Bloodshot | `bloodshot.json` for a clean cut or `bloodshot-vfx.json` for the chosen look. |
+| Editor                    | Open or import                                                                                                                 |
+| ------------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
+| DaVinci Resolve           | `sequence.otio` as a timeline. Import `captions.srt` for subtitles.                                                            |
+| Premiere Pro              | `Premiere.xml` using Final Cut Pro 7 interchange, with `captions.srt` if present.                                              |
+| Final Cut Pro             | `Final Cut.fcpxml`. Check connected captions after import.                                                                     |
+| Blender                   | Enable Blender when exporting, then open `Fieldwork.blend` and press Home to frame the strips.                                 |
+| HyperFrames               | Open the folder containing `index.html`. The ZIP uses the prepared clips and separate audio.                                   |
+| Bloodshot                 | `bloodshot.json` for a clean cut or `bloodshot-vfx.json` for the chosen look.                                                  |
 | CapCut or manual assembly | Leave extra trim handles off. Place `Plates` in numeric order, start each `Audio` file at zero, then add titles and subtitles. |
 
 Keep the folder together. If prompted, relink from `Plates`, `Titles` and `Audio`. ZIP versions of XML projects use placeholder paths. Plates are silent and already framed. Titles are separate transparent PNGs. If you enabled trim handles, import the timeline to recover the in and out points. Check sync, typography and color against `Reference.mp4` when present. The host folder includes an EDL only when the source media can be represented accurately.
@@ -350,7 +350,7 @@ Finished videos are in **Videos**. Install [FFmpeg and ffprobe](https://ffmpeg.o
 - **Download** saves the video, matching subtitles when available, or a PNG cover. Scrub to a frame and use **Save cover to Media** to update the library thumbnail. Posts and approvals stay unchanged.
 - **Export** [prepares a project for another editor](#send-a-cut-to-another-editor).
 - **Bring in a finished video** adds a movie made anywhere else, so you can review, change, and post it here.
-- **Approve** a video to post it. Fieldwork can [post it to TikTok, Instagram or YouTube](#post-from-fieldwork), or create a paused ad in Meta Ads for you to switch on. You can also post it yourself and enter its link or ID.
+- **Approve** a video to post it. Fieldwork can [post it to TikTok, Instagram, Facebook or YouTube](#post-from-fieldwork), or create a paused ad in Meta Ads for you to switch on. You can also post it yourself and enter its link or ID.
 - Tick several to approve, schedule or export them together. Choose when the first one goes out and how far apart the rest are. Today reminds you when it is time for a post you put up yourself.
 
 Check the caption and destination for each cut. Fieldwork prefills approved copy when the reviewed file still matches. Changing a caption or URL can require a new sign-off on that cut. To compare several new posts, choose a live post on the same channel and describe what you want to test.
@@ -362,6 +362,9 @@ Choose **Post or schedule** on an approved video, pick the channel, then **Conne
 - **TikTok** needs an app from [TikTok for Developers](https://developers.tiktok.com/apps/). Until TikTok has reviewed it, posts are visible only to you.
 - **YouTube** needs a desktop client from [Google Cloud](https://console.cloud.google.com/apis/library/youtube.googleapis.com). While that app is in testing, you sign in again every 7 days, and YouTube can keep uploads private.
 - **Instagram** needs a professional profile linked to a Facebook page, and a token from your Meta Business settings. Videos go out as reels.
+- **Facebook** posts to a Page, not to a personal profile. It needs a token from your Meta Business settings that can create content on that Page. If Instagram is already connected with a token that has the Page permissions, choose **Use it for Facebook**. Videos go out as reels of 3 to 90 seconds.
+
+With both connected, tick **Also post to Facebook** or **Also post to Instagram** to send one video to both. Each place gets its own post, so you can follow and compare them in Results.
 
 You add each app once. For YouTube, choose or drop the client file you downloaded from Google. For TikTok, paste the key and secret together and Fieldwork fills in both. On a shared Fieldwork server, the operator can set `FIELDWORK_TIKTOK_CLIENT_KEY`, `FIELDWORK_TIKTOK_CLIENT_SECRET`, `FIELDWORK_GOOGLE_CLIENT_ID` and `FIELDWORK_GOOGLE_CLIENT_SECRET`, so people only sign in.
 

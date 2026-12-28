@@ -2778,14 +2778,23 @@ export function AboutSettingsPanel() {
             {...setting("welcome-page")}
             description={gt`See your agents, import projects, and set up your phone.`}
             control={
-              // The agents hash opens setup itself, past the first-run sign-in step.
-              <Button
-                size="sm"
-                variant="outline"
-                render={<Link to="/welcome" hash={`agents:${primaryEnvironmentId}`} />}
-              >
-                <T context="verb, opens a page">Open</T>
-              </Button>
+              <div className="flex gap-2">
+                <Button
+                  size="sm"
+                  variant="ghost"
+                  render={<Link to="/welcome" search={{ step: "welcome" }} />}
+                >
+                  <T>Replay introduction</T>
+                </Button>
+                {/* The agents hash opens setup itself, past the introduction. */}
+                <Button
+                  size="sm"
+                  variant="outline"
+                  render={<Link to="/welcome" hash={`agents:${primaryEnvironmentId}`} />}
+                >
+                  <T context="verb, opens a page">Open</T>
+                </Button>
+              </div>
             }
           />
         )}

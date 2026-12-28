@@ -921,6 +921,7 @@ export const StudioChannel = Schema.Literals([
   "tiktok_ads",
   "google_ads",
   "instagram",
+  "facebook",
   "tiktok",
   "youtube",
   "other",

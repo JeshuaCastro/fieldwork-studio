@@ -5,9 +5,10 @@ import * as Schema from "effect/Schema";
 import * as Option from "effect/Option";
 
 import { NoProjectsHero } from "../components/NoProjectsHero";
-import { DesktopSignInStep } from "../components/onboarding/DesktopSignInStep";
+import { StudioIntro } from "../components/onboarding/StudioIntro";
 import { WelcomePage } from "../components/onboarding/WelcomePage";
 import { useNewThreadHandler } from "../hooks/useHandleNewThread";
+import { isIntroStep, type IntroStep } from "../onboarding/introState";
 import {
   useEnvironmentCatalogReady,
   useEnvironmentIdentities,
@@ -25,8 +26,12 @@ export const Route = createFileRoute("/welcome")({
     }
   },
   // `setup` names an agent to start setting up, as a chat banner's Set up button asks.
-  validateSearch: (raw: Record<string, unknown>): { setup?: ProviderInstanceId | undefined } => ({
+  // `step` opens the introduction at one of its steps.
+  validateSearch: (
+    raw: Record<string, unknown>,
+  ): { setup?: ProviderInstanceId | undefined; step?: IntroStep | undefined } => ({
     setup: Option.getOrUndefined(decodeProviderInstanceId(raw.setup)),
+    step: isIntroStep(raw.step) ? raw.step : undefined,
   }),
   component: WelcomeRouteView,
 });
@@ -34,7 +39,7 @@ export const Route = createFileRoute("/welcome")({
 function WelcomeRouteView() {
   const navigate = useNavigate();
   const hash = useLocation({ select: (location) => location.hash });
-  const { setup: setupInstanceId } = Route.useSearch();
+  const { setup: setupInstanceId, step } = Route.useSearch();
   const reviewProjects = hash.startsWith("projects:");
   const resumeAgents = hash.startsWith("agents:");
   // Sign-in and project import shortcuts carry the computer they were opened for.
@@ -63,30 +68,30 @@ function WelcomeRouteView() {
   const openNewThread = useNewThreadHandler();
   if (waitingForCatalog) return null;
   if (environmentId === null || !isWelcomeRoute || dismissed) return <NoProjectsHero />;
+  // A shortcut into one part of setup goes straight there.
+  if (!reviewProjects && !resumeAgents && setupInstanceId === undefined)
+    return <StudioIntro key={environmentId} environmentId={environmentId} initialStep={step} />;
   return (
-    // Plain first-run setup only: a shortcut into one part of setup goes straight there.
-    <DesktopSignInStep enabled={!reviewProjects && !resumeAgents && setupInstanceId === undefined}>
-      <WelcomePage
-        key={environmentId}
-        environmentId={environmentId}
-        reviewProjects={reviewProjects}
-        setupInstanceId={setupForEnvironment}
-        onCancel={
-          reviewProjects
-            ? () => void navigate({ to: "/settings/projects", replace: true })
-            : undefined
+    <WelcomePage
+      key={environmentId}
+      environmentId={environmentId}
+      reviewProjects={reviewProjects}
+      setupInstanceId={setupForEnvironment}
+      onCancel={
+        reviewProjects
+          ? () => void navigate({ to: "/settings/projects", replace: true })
+          : undefined
+      }
+      onDone={async (projectRef) => {
+        setDismissed(true);
+        if (projectRef !== undefined) {
+          await openNewThread(projectRef, { replace: true }).catch(() =>
+            navigate({ to: "/", replace: true }),
+          );
+          return;
         }
-        onDone={async (projectRef) => {
-          setDismissed(true);
-          if (projectRef !== undefined) {
-            await openNewThread(projectRef, { replace: true }).catch(() =>
-              navigate({ to: "/", replace: true }),
-            );
-            return;
-          }
-          await navigate({ to: "/", replace: true });
-        }}
-      />
-    </DesktopSignInStep>
+        await navigate({ to: "/", replace: true });
+      }}
+    />
   );
 }

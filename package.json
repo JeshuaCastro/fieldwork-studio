@@ -1,10 +1,10 @@
 {
   "name": "fieldwork-workspace",
-  "version": "0.1.74",
+  "version": "0.1.75",
   "private": true,
   "license": "MIT",
   "type": "module",
-  "description": "Fieldwork Studio browser app and CLI. Unofficial fork of T3 Code.",
+  "description": "Fieldwork Studio desktop app and CLI. Unofficial fork of T3 Code.",
   "packageManager": "pnpm@12.26.0",
   "engines": {
     "node": "26.14.0"
@@ -15,6 +15,8 @@
   },
   "scripts": {
     "build": "node scripts/fieldwork-package.mjs --build-only",
+    "build:desktop": "vp run --filter @t3tools/desktop --filter fieldwork-studio build",
+    "dist:desktop": "node scripts/build-desktop-artifact.ts",
     "start": "node apps/server/dist/bin.mjs",
     "test": "node scripts/studio-tests.mjs",
     "typecheck": "node scripts/studio-tests.mjs --types",

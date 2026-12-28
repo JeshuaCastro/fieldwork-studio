@@ -27,6 +27,7 @@ export const useChannels = (): ReadonlyArray<{ id: StudioChannel; name: string }
     { id: "tiktok_ads", name: adNetworks.tiktok_ads },
     { id: "google_ads", name: adNetworks.google_ads },
     { id: "instagram", name: "Instagram" },
+    { id: "facebook", name: "Facebook" },
     { id: "tiktok", name: "TikTok" },
     { id: "youtube", name: "YouTube" },
     { id: "other", name: gt`Other` },

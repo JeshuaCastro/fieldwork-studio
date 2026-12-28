@@ -22,6 +22,7 @@ import { FetchHttpClient, HttpClient } from "effect/http";
 import { PIXEL } from "../../testkit/studioProviders.ts";
 import {
   CHANNEL_APP,
+  FACEBOOK_POST,
   INSTAGRAM_POST,
   META_TOKEN,
   PRODUCT_ID,
@@ -68,6 +69,8 @@ const studioAt = (base: string) =>
             FIELDWORK_YOUTUBE_API_URL: base,
             FIELDWORK_GOOGLE_TOKEN_URL: base,
             FIELDWORK_INSTAGRAM_UPLOAD_URL: base + "/ig-upload",
+            FIELDWORK_FACEBOOK_API_URL: base,
+            FIELDWORK_FACEBOOK_UPLOAD_URL: base + "/fb-upload",
           }),
         ),
       ),
@@ -86,7 +89,7 @@ const withCompany = <A, E>(
     readonly signIn: (channel: "tiktok" | "youtube") => Effect.Effect<string, StudioError>;
     /** Saves and approves one post of a finished video. */
     readonly ready: (
-      channel: "tiktok" | "youtube" | "instagram",
+      channel: "tiktok" | "youtube" | "instagram" | "facebook",
       accountId: string,
       post: StudioPostSettings,
       scheduledAt?: string,
@@ -314,6 +317,57 @@ if (process.env.FIELDWORK_TEST_FFMPEG === "1") {
         yield* studio.execute({ type: "release.publish", campaignId, releaseId: reel });
         const live = yield* until(studio, campaignId, (c) => c.releases[1]?.status === "live");
         assert.equal(live.releases[1]?.bindings[0]?.externalId, INSTAGRAM_POST);
+      }),
+    ),
+  );
+
+  it.live("posts a reel to a Facebook Page with the token Instagram already has", () =>
+    withCompany(({ studio, server, clientId, campaignId, ready, posted }) =>
+      Effect.gen(function* () {
+        const { channels, requests } = server;
+        const connect = { type: "channel.token", clientId, channel: "facebook" } as const;
+        assert.equal((yield* Effect.flip(studio.execute(connect))).code, "blocked");
+        yield* studio.execute({ ...connect, channel: "instagram", token: META_TOKEN });
+        // The other Page only lets this token read, so there is nothing to choose.
+        assert.isNotNull((yield* studio.execute(connect)).id);
+        const overview = Option.getOrThrow(yield* Stream.runHead(studio.overview()));
+        assert.deepInclude(
+          overview.channels?.find((c) => c.channel === "facebook"),
+          { accountId: "page-1", name: "Atlas Lamps", status: "connected" },
+        );
+        assert.notInclude(JSON.stringify(overview), "page-token");
+
+        const send = (releaseId: string) =>
+          studio.execute({ type: "release.publish", campaignId, releaseId });
+        yield* send(yield* ready("facebook", "page-1", { aiMade: true }));
+        const live = yield* until(studio, campaignId, (c) => c.releases[0]?.status === "live");
+        assert.equal(live.releases[0]?.bindings[0]?.externalId, FACEBOOK_POST);
+        assert.deepEqual(requests.findLast((r) => r.path.endsWith("/video_reels"))?.body, {
+          upload_phase: "finish",
+          video_id: FACEBOOK_POST,
+          video_state: "PUBLISHED",
+          description: "Ridge lamp",
+          is_ai_generated: "true",
+        });
+        channels.views[FACEBOOK_POST] = 4200;
+        yield* studio.execute({ type: "channel.read", clientId });
+        const today = DateTime.formatIsoDateUtc(yield* DateTime.now);
+        const report = yield* studio.report({
+          campaignId,
+          window: { from: addDays(today, -1), to: today },
+        });
+        assert.equal(report.rows[0]?.views, 4200);
+
+        channels.facebookProblem = "Resolution too low.";
+        yield* send(yield* ready("facebook", "page-1", {}));
+        const failed = yield* until(studio, campaignId, (c) => c.releases[1]?.status === "failed");
+        assert.include(failed.releases[1]?.statusDetail ?? "", "Resolution too low. Nothing was");
+
+        channels.loseNextPost = true;
+        yield* send(yield* ready("facebook", "page-1", {}));
+        const lost = yield* until(studio, campaignId, (c) => c.releases[2]?.status === "failed");
+        assert.include(lost.releases[2]?.statusDetail ?? "", "Look at the profile");
+        assert.equal(posted("/video_reels"), 6);
       }),
     ),
   );
