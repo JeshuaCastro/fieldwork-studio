@@ -1,6 +1,6 @@
 # Contributing to Fieldwork Studio
 
-This repository contains the web app, the Node CLI, shared packages and their Studio tests. Changes to the fork belong here. Please use small, focused patches, describe the creator workflow they affect and include a regression test. Use synthetic data in reports and fixtures.
+This repository contains the Electron app, web app, the Node CLI, shared packages and their Studio tests. Changes to the fork belong here. Please use small, focused patches, describe the creator workflow they affect and include a regression test. Use synthetic data in reports and fixtures.
 
 ## Build from a clean checkout
 
@@ -17,6 +17,18 @@ This runs Fieldwork under your user account. Use a temporary profile for testing
 ```sh
 npm start -- --base-dir /absolute/path/to/your/test-profile
 ```
+
+## Build the Electron installers
+
+Use the target operating system and architecture. Start from a frozen pnpm install and install stable Rust and the host build tools. Use Xcode 26 on macOS and Visual Studio Build Tools with C++ support and Python on Windows. See the [native build jobs](.github/workflows/desktop.yml) for Linux packages and the ARM64 variants. Run the matching command from the repository root.
+
+```sh
+pnpm run dist:desktop --platform mac --target dmg --arch arm64 --output-dir release
+pnpm run dist:desktop --platform win --target nsis --arch x64 --output-dir release
+pnpm run dist:desktop --platform linux --target AppImage --arch x64 --output-dir release
+```
+
+Use `--arch x64` on Intel Macs or `--arch arm64` on Windows and Linux ARM64. The Linux job also produces a Debian package. The release jobs unpack or install the app, then run a first-launch test in an isolated profile. Local builds do not include distribution signing credentials.
 
 ## Run checks
 

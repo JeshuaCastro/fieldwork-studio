@@ -1,10 +1,22 @@
 # Fieldwork Studio
 
-Create a product video from a catalog, cut your own footage, send an editable project to a collaborator and track which version performs best. Fieldwork runs in your browser with a local Node server.
+Create a product video from a catalog, cut your own footage, send an editable project to a collaborator and track which version performs best. Fieldwork is an Electron desktop app for macOS, Windows and Linux. It stores projects locally.
 
 **Fieldwork is an unofficial fork of [T3 Code](https://github.com/pingdotgg/t3code). It is not affiliated with, endorsed by, maintained by or supported by T3 Tools, Inc.**
 
-## Install
+## Download Fieldwork
+
+[Choose your desktop installer](https://tryfieldwork.vercel.app/#install) or [view release checksums](https://github.com/JeshuaCastro/fieldwork-studio/releases/tag/v0.1.75). The desktop app includes its own runtime. No terminal or separate Node.js installation is required to open it.
+
+| Platform | Downloads | First launch |
+| --- | --- | --- |
+| macOS | Apple silicon or Intel disk image | Drag Fieldwork to Applications. Apple has not notarized this preview. |
+| Windows | x64 or ARM64 installer | Run the installer, then open Fieldwork from Start. The installer is unsigned. |
+| Linux | x64 or ARM64 AppImage and Debian package | Install the Debian package or mark the AppImage executable and open it. |
+
+Video exports require FFmpeg with ffprobe, libx264 and AAC. Bring your own subscriptions for AI tools. This preview requires manual updates.
+
+## Optional terminal and browser version
 
 Use Node.js 26 with npm. The [Fieldwork Studio package](https://www.npmjs.com/package/fieldwork-studio) includes the local server and browser app. Start in a directory you trust.
 
